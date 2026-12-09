@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Aplikacje dla uczniów</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #f4f6f9;
+      color: #1e293b;
+      padding: 24px 16px;
+    }
+    .container {
+      max-width: 600px;
+      margin: 0 auto;
+    }
+    h1 {
+      font-size: 1.6rem;
+      margin: 0 0 8px;
+      text-align: center;
+    }
+    p.subtitle {
+      margin: 0 0 24px;
+      text-align: center;
+      color: #475569;
+    }
+    .grid {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    a.game-btn {
+      display: block;
+      text-decoration: none;
+      background: #ffffff;
+      color: #0f172a;
+      border: 2px solid #cbd5e1;
+      border-radius: 14px;
+      padding: 18px 20px;
+      font-size: 1.1rem;
+      font-weight: 600;
+      transition: transform 0.12s ease, border-color 0.12s ease, background 0.12s ease;
+    }
+    a.game-btn:hover, a.game-btn:active {
+      border-color: #2563eb;
+      background: #eff6ff;
+      transform: translateY(-1px);
+    }
+    a.game-btn span.desc {
+      display: block;
+      font-size: 0.9rem;
+      font-weight: 400;
+      color: #475569;
+      margin-top: 4px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Gry i aplikacje edukacyjne</h1>
+    <p class="subtitle">Wybierz aplikację, aby otworzyć ją na pełnym ekranie</p>
+
+    <div class="grid">
+      <a class="game-btn" href="TU_WPISZ_DOKLADNA_NAZWE_PLIKU.html">
+        Akademia Magii Gramatyki
+        <span class="desc">Części mowy i zdania</span>
+      </a>
+
+      <a class="game-btn" href="kolejna-gra.html">
+        Nazwa kolejnej gry
+        <span class="desc">Krótki opis dla uczniów</span>
+      </a>
+    </div>
+  </div>
+</body>
+</html>
