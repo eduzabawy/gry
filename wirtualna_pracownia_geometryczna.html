@@ -1,0 +1,2010 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Wirtualna Pracownia Geometryczna – Linijka i Ekierka</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            overflow: hidden;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: none;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            cursor: crosshair;
+        }
+        .tool-btn.active {
+            background-color: #2563eb;
+            color: white;
+            border-color: #1d4ed8;
+            box-shadow: 0 4px 6px -1px rgba(37, 99, 235, 0.3);
+        }
+        .instrument-btn.active {
+            background-color: #0d9488;
+            color: white;
+            border-color: #0f766e;
+        }
+        /* Custom scrollbar for task panel */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 3px;
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800 h-screen w-screen flex flex-col">
+
+    <!-- Górny pasek narzędzi (Header) -->
+    <header class="bg-white border-b border-slate-200 px-3 py-2 shadow-sm z-20 flex flex-wrap items-center justify-between gap-2">
+        <!-- Logo i tytuł -->
+        <div class="flex items-center gap-2">
+            <div class="bg-blue-600 text-white p-2 rounded-xl shadow-sm">
+                <i data-lucide="compass" class="w-5 h-5"></i>
+            </div>
+            <div>
+                <h1 class="font-bold text-slate-800 text-sm sm:text-base leading-tight">Geometria w Praktyce</h1>
+                <p class="text-[11px] text-slate-500 hidden sm:block">Linijka i ekierka na wirtualnej kartce</p>
+            </div>
+        </div>
+
+        <!-- Wybór trybu pracy -->
+        <div class="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200">
+            <button id="modeFreeBtn" onclick="setMode('free')" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-white text-blue-600 shadow-sm">
+                Brudnopis
+            </button>
+            <button id="modeTasksBtn" onclick="setMode('tasks')" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-600 hover:text-slate-900 flex items-center gap-1.5">
+                <i data-lucide="graduation-cap" class="w-4 h-4"></i>
+                Zadania i Samouczek
+            </button>
+        </div>
+
+        <!-- Przyrządy kreślarskie -->
+        <div class="flex items-center gap-1.5">
+            <button id="toggleRulerBtn" onclick="toggleInstrument('ruler')" class="instrument-btn active flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 text-xs sm:text-sm font-medium transition-all shadow-sm" title="Pokaż/Ukryj linijkę">
+                <i data-lucide="ruler" class="w-4 h-4"></i>
+                <span class="hidden md:inline">Linijka</span>
+            </button>
+            <button id="toggleSetSquareBtn" onclick="toggleInstrument('setsquare')" class="instrument-btn active flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 text-xs sm:text-sm font-medium transition-all shadow-sm" title="Pokaż/Ukryj ekierkę">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M3 21h18L3 3v18z"/>
+                    <path d="M7 17h5L7 12v5z"/>
+                </svg>
+                <span class="hidden md:inline">Ekierka</span>
+            </button>
+            <button id="toggleGridBtn" onclick="toggleGrid()" class="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-blue-50 text-blue-700 text-xs sm:text-sm font-medium transition-all hover:bg-blue-100" title="Włącz/Wyłącz kratkę zeszytu (1 kratka = 0,5 cm)">
+                <i data-lucide="grid" class="w-4 h-4"></i>
+                <span class="hidden lg:inline">Kratka</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Główny obszar roboczy -->
+    <div class="flex-1 flex relative overflow-hidden">
+        
+        <!-- Lewy przybornik (Narzędzia rysowania) -->
+        <aside class="bg-white/95 backdrop-blur border-r border-slate-200 p-2 flex flex-col gap-2 z-10 shadow-sm w-14 sm:w-16 items-center overflow-y-auto">
+            <button id="toolMove" onclick="setTool('move')" class="tool-btn active w-11 h-11 rounded-xl border border-slate-200 flex flex-col items-center justify-center text-slate-600 hover:bg-slate-50 transition-all" title="Przesuwanie i obracanie przyrządów (Ręka)">
+                <i data-lucide="hand" class="w-5 h-5"></i>
+                <span class="text-[9px] font-medium mt-0.5">Ręka</span>
+            </button>
+
+            <button id="toolPencil" onclick="setTool('pencil')" class="tool-btn w-11 h-11 rounded-xl border border-slate-200 flex flex-col items-center justify-center text-slate-600 hover:bg-slate-50 transition-all" title="Ołówek – rysowanie odcinków i prostych (przyciąga do przyrządów)">
+                <i data-lucide="pencil" class="w-5 h-5"></i>
+                <span class="text-[9px] font-medium mt-0.5">Ołówek</span>
+            </button>
+
+            <button id="toolLine" onclick="setTool('line')" class="tool-btn w-11 h-11 rounded-xl border border-slate-200 flex flex-col items-center justify-center text-slate-600 hover:bg-slate-50 transition-all" title="Prosta nieskończona (przechodząca przez dwa punkty lub wzdłuż przyrządu)">
+                <i data-lucide="move-diagonal-2" class="w-5 h-5"></i>
+                <span class="text-[9px] font-medium mt-0.5">Prosta</span>
+            </button>
+
+            <button id="toolPoint" onclick="setTool('point')" class="tool-btn w-11 h-11 rounded-xl border border-slate-200 flex flex-col items-center justify-center text-slate-600 hover:bg-slate-50 transition-all" title="Zaznacz punkt (A, B, P...)">
+                <i data-lucide="dot" class="w-6 h-6"></i>
+                <span class="text-[9px] font-medium -mt-0.5">Punkt</span>
+            </button>
+
+            <button id="toolRightAngle" onclick="setTool('rightangle')" class="tool-btn w-11 h-11 rounded-xl border border-slate-200 flex flex-col items-center justify-center text-slate-600 hover:bg-slate-50 transition-all" title="Oznacz kąt prosty (łuk z kropką)">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M4 20V4h16"/>
+                    <path d="M4 12a8 8 0 0 1 8 8"/>
+                    <circle cx="7.5" cy="16.5" r="1" fill="currentColor"/>
+                </svg>
+                <span class="text-[9px] font-medium mt-0.5">Kąt 90°</span>
+            </button>
+
+            <button id="toolEraser" onclick="setTool('eraser')" class="tool-btn w-11 h-11 rounded-xl border border-slate-200 flex flex-col items-center justify-center text-slate-600 hover:bg-slate-50 transition-all" title="Gumka – kliknij element, aby go usunąć">
+                <i data-lucide="eraser" class="w-5 h-5"></i>
+                <span class="text-[9px] font-medium mt-0.5">Gumka</span>
+            </button>
+
+            <div class="w-8 h-px bg-slate-200 my-0.5"></div>
+
+            <!-- Kolory -->
+            <div class="flex flex-col gap-1.5 items-center py-1">
+                <button onclick="setColor('#334155')" id="color-#334155" class="color-btn w-6 h-6 rounded-full bg-slate-700 ring-2 ring-offset-2 ring-blue-500 transition-transform" title="Grafitowy (ołówek)"></button>
+                <button onclick="setColor('#dc2626')" id="color-#dc2626" class="color-btn w-6 h-6 rounded-full bg-red-600 hover:scale-110 transition-transform" title="Czerwony"></button>
+                <button onclick="setColor('#2563eb')" id="color-#2563eb" class="color-btn w-6 h-6 rounded-full bg-blue-600 hover:scale-110 transition-transform" title="Niebieski"></button>
+                <button onclick="setColor('#16a34a')" id="color-#16a34a" class="color-btn w-6 h-6 rounded-full bg-green-600 hover:scale-110 transition-transform" title="Zielony"></button>
+            </div>
+
+            <!-- Grubość -->
+            <div class="flex flex-col gap-1 items-center">
+                <button onclick="setThickness(2)" id="thick-2" class="thick-btn w-9 h-7 rounded-lg bg-blue-100 text-blue-700 flex items-center justify-center" title="Cienka linia">
+                    <div class="w-5 h-0.5 bg-current rounded"></div>
+                </button>
+                <button onclick="setThickness(3.5)" id="thick-3.5" class="thick-btn w-9 h-7 rounded-lg hover:bg-slate-100 text-slate-600 flex items-center justify-center" title="Grubsza linia">
+                    <div class="w-5 h-1 bg-current rounded"></div>
+                </button>
+            </div>
+
+            <div class="mt-auto flex flex-col gap-1.5 pt-2 border-t border-slate-200">
+                <button onclick="undo()" id="undoBtn" class="w-11 h-10 rounded-xl border border-slate-200 flex items-center justify-center text-slate-600 hover:bg-slate-50 disabled:opacity-40" title="Cofnij">
+                    <i data-lucide="undo-2" class="w-4 h-4"></i>
+                </button>
+                <button onclick="redo()" id="redoBtn" class="w-11 h-10 rounded-xl border border-slate-200 flex items-center justify-center text-slate-600 hover:bg-slate-50 disabled:opacity-40" title="Ponów">
+                    <i data-lucide="redo-2" class="w-4 h-4"></i>
+                </button>
+                <button onclick="confirmClear()" class="w-11 h-10 rounded-xl border border-red-200 bg-red-50 flex items-center justify-center text-red-600 hover:bg-red-100" title="Wyczyść kartkę">
+                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                </button>
+            </div>
+        </aside>
+
+        <!-- Obszar płótna (Kartka papieru) -->
+        <main class="flex-1 relative bg-white overflow-hidden" id="canvasContainer">
+            <canvas id="geometryCanvas"></canvas>
+
+            <!-- Pływający pasek precyzyjnego sterowania przyrządem -->
+            <div id="precisionBar" class="absolute bottom-4 left-1/2 -translate-x-1/2 bg-white/95 backdrop-blur border border-slate-200 shadow-lg rounded-2xl px-3 py-2 flex items-center gap-2 sm:gap-3 z-10">
+                <div class="flex items-center gap-1.5 text-xs font-semibold text-slate-700">
+                    <span id="activeInstBadge" class="px-2 py-0.5 rounded-md bg-teal-100 text-teal-800">Ekierka</span>
+                    <span id="angleReadout" class="font-mono text-slate-500 w-14 text-right">0.0°</span>
+                </div>
+                <div class="h-5 w-px bg-slate-200"></div>
+                <div class="flex items-center gap-1">
+                    <button onclick="rotateActiveInstrument(-1)" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700" title="Obróć w lewo o 1°">-1°</button>
+                    <button onclick="rotateActiveInstrument(-0.1)" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-medium text-slate-600" title="Obróć w lewo o 0.1°">-0.1°</button>
+                    <button onclick="resetActiveInstrumentAngle()" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-medium text-slate-600" title="Wyzeruj kąt (0°)">0°</button>
+                    <button onclick="rotateActiveInstrument(0.1)" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-medium text-slate-600" title="Obróć w prawo o 0.1°">+0.1°</button>
+                    <button onclick="rotateActiveInstrument(1)" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700" title="Obróć w prawo o 1°">+1°</button>
+                </div>
+                <div id="snapIndicator" class="hidden sm:flex items-center gap-1 text-xs font-medium text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
+                    <i data-lucide="magnet" class="w-3.5 h-3.5"></i>
+                    <span>Przyciągnięto</span>
+                </div>
+            </div>
+
+            <!-- Informacja o skali i podpowiedź na dole po lewej -->
+            <div class="hidden md:flex absolute bottom-4 left-4 bg-white/80 backdrop-blur px-3 py-1.5 rounded-xl border border-slate-200 text-[11px] text-slate-500 items-center gap-2 pointer-events-none">
+                <span>1 kratka = 0,5 cm</span>
+                <span>•</span>
+                <span>Kółko myszy obraca przyrząd</span>
+            </div>
+        </main>
+
+        <!-- Prawy panel zadań / samouczka -->
+        <aside id="tasksPanel" class="hidden w-80 sm:w-96 bg-white border-l border-slate-200 flex-col z-10 shadow-lg">
+            <div class="p-4 bg-gradient-to-r from-blue-600 to-indigo-600 text-white flex items-center justify-between">
+                <div>
+                    <span class="text-[11px] uppercase tracking-wider font-semibold text-blue-100">Ćwiczenia praktyczne</span>
+                    <h2 class="font-bold text-base">Zadania Geometryczne</h2>
+                </div>
+                <button onclick="setMode('free')" class="p-1.5 rounded-lg hover:bg-white/20 text-white" title="Zamknij panel zadań">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- Wybór zadania -->
+            <div class="p-3 border-b border-slate-200 bg-slate-50 flex gap-1.5 overflow-x-auto">
+                <button onclick="loadTask(0)" id="taskTab0" class="task-tab px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 text-white whitespace-nowrap">1. Odcinek 6,5 cm</button>
+                <button onclick="loadTask(1)" id="taskTab1" class="task-tab px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-600 border border-slate-200 whitespace-nowrap">2. Prostopadła (przez P)</button>
+                <button onclick="loadTask(2)" id="taskTab2" class="task-tab px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-600 border border-slate-200 whitespace-nowrap">3. Równoległa (przez P)</button>
+                <button onclick="loadTask(3)" id="taskTab3" class="task-tab px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-600 border border-slate-200 whitespace-nowrap">4. Prostokąt 5×3 cm</button>
+            </div>
+
+            <!-- Treść zadania i kroki -->
+            <div class="flex-1 p-4 overflow-y-auto space-y-4">
+                <div class="bg-blue-50/70 border border-blue-200 rounded-xl p-3.5">
+                    <h3 id="taskTitle" class="font-bold text-slate-800 text-sm mb-1">Zadanie 1: Rysowanie odcinka</h3>
+                    <p id="taskDescription" class="text-xs text-slate-600 leading-relaxed">
+                        Narysuj odcinek <strong class="text-slate-900">AB</strong> o długości dokładnie <strong class="text-blue-700">6,5 cm</strong> (65 mm) oraz oznacz jego końce punktami A i B.
+                    </p>
+                </div>
+
+                <!-- Instrukcja krok po kroku -->
+                <div>
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Jak to zrobić krok po kroku?</span>
+                        <button onclick="toggleVisualHint()" id="visualHintBtn" class="text-xs font-semibold text-indigo-600 hover:text-indigo-800 flex items-center gap-1">
+                            <i data-lucide="eye" class="w-3.5 h-3.5"></i>
+                            <span>Pokaż podpowiedź</span>
+                        </button>
+                    </div>
+                    <ol id="taskSteps" class="space-y-2 text-xs text-slate-600 list-decimal list-inside bg-slate-50 p-3 rounded-xl border border-slate-200">
+                        <!-- Wypełniane dynamicznie -->
+                    </ol>
+                </div>
+
+                <!-- Wynik weryfikacji -->
+                <div id="verificationResult" class="hidden rounded-xl p-3.5 text-xs leading-relaxed border"></div>
+            </div>
+
+            <!-- Przyciski akcji zadania -->
+            <div class="p-3 border-t border-slate-200 bg-slate-50 flex gap-2">
+                <button onclick="resetCurrentTask()" class="px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-700 text-xs font-semibold hover:bg-slate-100 flex items-center gap-1.5">
+                    <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                    Od nowa
+                </button>
+                <button onclick="verifyTask()" class="flex-1 py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm flex items-center justify-center gap-1.5 transition-all">
+                    <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                    Sprawdź konstrukcję
+                </button>
+            </div>
+        </aside>
+    </div>
+
+    <!-- Modal potwierdzenia wyczyszczenia kartki (zamiast confirm()) -->
+    <div id="clearModal" class="hidden fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl border border-slate-200">
+            <div class="flex items-center gap-3 text-red-600 mb-3">
+                <div class="bg-red-100 p-2 rounded-full">
+                    <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+                </div>
+                <h3 class="font-bold text-base text-slate-800">Wyczyścić całą kartkę?</h3>
+            </div>
+            <p class="text-xs text-slate-600 mb-5 leading-relaxed">
+                Wszystkie narysowane odcinki, proste i punkty zostaną usunięte. Możesz jednak użyć przycisku „Cofnij”, jeśli zmienisz zdanie.
+            </p>
+            <div class="flex justify-end gap-2">
+                <button onclick="closeClearModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100">Anuluj</button>
+                <button onclick="executeClear()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-red-600 text-white hover:bg-red-700">Wyczyść wszystko</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal edycji nazwy punktu -->
+    <div id="pointModal" class="hidden fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-xs w-full p-4 shadow-xl border border-slate-200">
+            <h3 class="font-bold text-sm text-slate-800 mb-2">Nazwa punktu</h3>
+            <input type="text" id="pointNameInput" maxlength="4" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm font-bold uppercase focus:outline-none focus:ring-2 focus:ring-blue-500 mb-3" placeholder="np. A, P, S1">
+            <div class="flex justify-end gap-2">
+                <button onclick="closePointModal()" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100">Anuluj</button>
+                <button onclick="savePointName()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 text-white hover:bg-blue-700">Zapisz</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Inicjalizacja ikon Lucide
+        lucide.createIcons();
+
+        // ==========================================
+        // KONFIGURACJA SKALI I STANU APLIKACJI
+        // ==========================================
+        // 1 cm = 50 pikseli -> 1 mm = 5 pikseli, 1 kratka zeszytowa (0.5 cm) = 25 pikseli
+        const PX_PER_CM = 50;
+        const PX_PER_MM = 5;
+        const GRID_SIZE = 25; // 0.5 cm
+
+        const canvas = document.getElementById('geometryCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // Stan aplikacji
+        const state = {
+            mode: 'free', // 'free' | 'tasks'
+            tool: 'move', // 'move' | 'pencil' | 'line' | 'point' | 'rightangle' | 'eraser'
+            color: '#334155',
+            thickness: 2,
+            showGrid: true,
+            activeInstrument: 'setsquare', // 'ruler' | 'setsquare'
+            
+            // Elementy narysowane na kartce
+            elements: [], // { type: 'segment'|'line'|'point'|'rightangle', ... }
+            history: [[]],
+            historyIndex: 0,
+
+            // Aktualnie rysowany element
+            isDrawing: false,
+            drawStart: null,
+            drawCurrent: null,
+            snapInfo: null, // Informacja o przyciąganiu ołówka
+
+            // Stan interakcji z przyrządami
+            dragTarget: null, // 'ruler' | 'ruler-rotate' | 'setsquare' | 'setsquare-rotate' | null
+            dragOffset: { x: 0, y: 0 },
+            initialAngle: 0,
+            initialPointerAngle: 0,
+            isSnappedToRuler: false,
+            snappedEdgeInfo: null, // { sqEdgeIdx, rulerEdgeIdx }
+
+            // Tryb zadań
+            currentTaskIdx: 0,
+            showVisualHint: false,
+            editingPointId: null
+        };
+
+        // ==========================================
+        // OBIEKTY PRZYRZĄDÓW KREŚLARSKICH
+        // ==========================================
+        // Linijka: prostokąt 16 cm x 2.6 cm. Krawędź górna (y = 0 w układzie lokalnym) ma podziałkę 0..15 cm z marginesem 0.5 cm po bokach.
+        const ruler = {
+            visible: true,
+            x: 160,
+            y: 420,
+            angle: 0, // w radianach
+            lengthCm: 15,
+            marginPx: 25, // 0.5 cm marginesu na końcach
+            heightPx: 115, // 2.3 cm wysokości
+            get totalWidth() {
+                return this.lengthCm * PX_PER_CM + this.marginPx * 2;
+            }
+        };
+
+        // Ekierka: trójkąt prostokątny równoramienny (45°-45°-90°) lub szkolny (30°-60°-90°).
+        // Wybieramy klasyczną ekierkę prostokątną o przyprostokątnych 12 cm i 12 cm (bardzo czytelna do kątów prostych i równoległych).
+        // Wierzchołek kąta prostego w (0, 0) lokalnego układu współrzędnych!
+        // Przyprostokątna pozioma: od (0,0) do (legLength, 0) - z podziałką 0..11 cm
+        // Przyprostokątna pionowa: od (0,0) do (0, -legLength) - z podziałką 0..11 cm
+        const setSquare = {
+            visible: true,
+            x: 240,
+            y: 380,
+            angle: 0, // w radianach
+            legCm: 11,
+            get legPx() {
+                return this.legCm * PX_PER_CM;
+            }
+        };
+
+        // ==========================================
+        // GEOMETRIA PRZYRZĄDÓW (WSPÓŁRZĘDNE ŚWIATA)
+        // ==========================================
+        function localToWorld(lx, ly, obj) {
+            const cos = Math.cos(obj.angle);
+            const sin = Math.sin(obj.angle);
+            return {
+                x: obj.x + lx * cos - ly * sin,
+                y: obj.y + lx * sin + ly * cos
+            };
+        }
+
+        function worldToLocal(wx, wy, obj) {
+            const dx = wx - obj.x;
+            const dy = wy - obj.y;
+            const cos = Math.cos(-obj.angle);
+            const sin = Math.sin(-obj.angle);
+            return {
+                x: dx * cos - dy * sin,
+                y: dx * sin + dy * cos
+            };
+        }
+
+        // Zwraca krawędzie linijki jako odcinki { p1, p2, name, isScaleEdge }
+        function getRulerEdges() {
+            const w = ruler.totalWidth;
+            const h = ruler.heightPx;
+            const p0 = localToWorld(0, 0, ruler);
+            const p1 = localToWorld(w, 0, ruler);
+            const p2 = localToWorld(w, h, ruler);
+            const p3 = localToWorld(0, h, ruler);
+            return [
+                { p1: p0, p2: p1, id: 'top', isScale: true, scaleStartOffset: ruler.marginPx },
+                { p1: p2, p2: p3, id: 'bottom', isScale: false, scaleStartOffset: 0 }
+            ];
+        }
+
+        // Zwraca krawędzie ekierki jako odcinki { p1, p2, id, isScale }
+        function getSetSquareEdges() {
+            const L = setSquare.legPx;
+            const p0 = localToWorld(0, 0, setSquare);       // Wierzchołek kąta prostego
+            const p1 = localToWorld(L, 0, setSquare);       // Koniec poziomej przyprostokątnej
+            const p2 = localToWorld(0, -L, setSquare);      // Koniec pionowej przyprostokątnej
+            return [
+                { p1: p0, p2: p1, id: 'legH', isScale: true },  // Przyprostokątna pozioma (z podziałką)
+                { p1: p0, p2: p2, id: 'legV', isScale: true },  // Przyprostokątna pionowa (z podziałką)
+                { p1: p1, p2: p2, id: 'hyp', isScale: false }   // Przeciwprostokątna
+            ];
+        }
+
+        // Rzut punktu P na odcinek AB
+        function projectPointOnSegment(p, a, b) {
+            const abx = b.x - a.x;
+            const aby = b.y - a.y;
+            const lenSq = abx * abx + aby * aby;
+            if (lenSq === 0) return { point: a, t: 0, dist: Math.hypot(p.x - a.x, p.y - a.y) };
+            let t = ((p.x - a.x) * abx + (p.y - a.y) * aby) / lenSq;
+            const clampedT = Math.max(0, Math.min(1, t));
+            const proj = {
+                x: a.x + clampedT * abx,
+                y: a.y + clampedT * aby
+            };
+            const dist = Math.hypot(p.x - proj.x, p.y - proj.y);
+            return { point: proj, t: clampedT, rawT: t, dist };
+        }
+
+        // Rzut punktu P na prostą nieskończoną przechodzącą przez AB
+        function projectPointOnLine(p, a, b) {
+            const abx = b.x - a.x;
+            const aby = b.y - a.y;
+            const lenSq = abx * abx + aby * aby;
+            if (lenSq === 0) return { point: a, dist: Math.hypot(p.x - a.x, p.y - a.y) };
+            const t = ((p.x - a.x) * abx + (p.y - a.y) * aby) / lenSq;
+            const proj = { x: a.x + t * abx, y: a.y + t * aby };
+            return { point: proj, t, dist: Math.hypot(p.x - proj.x, p.y - proj.y) };
+        }
+
+        // ==========================================
+        // MECHANIKA PRZYCIĄGANIA EKIERKI DO LINIJKI (SLIDING)
+        // ==========================================
+        function checkAndSnapSetSquareToRuler() {
+            if (!ruler.visible || !setSquare.visible) {
+                state.isSnappedToRuler = false;
+                updateSnapUI();
+                return;
+            }
+
+            const sqEdges = getSetSquareEdges();
+            const rEdges = getRulerEdges();
+            const SNAP_DIST = 14; // piksele
+            const ANGLE_TOL = 0.14; // ~8 stopni tolerancji kąta przy zbliżeniu
+
+            let bestMatch = null;
+
+            for (const sqE of sqEdges) {
+                const sqAngle = Math.atan2(sqE.p2.y - sqE.p1.y, sqE.p2.x - sqE.p1.x);
+                const sqMid = { x: (sqE.p1.x + sqE.p2.x) / 2, y: (sqE.p1.y + sqE.p2.y) / 2 };
+
+                for (const rE of rEdges) {
+                    const rAngle = Math.atan2(rE.p2.y - rE.p1.y, rE.p2.x - rE.p1.x);
+                    
+                    // Sprawdź równoległość krawędzi (kąt lub kąt + PI)
+                    let diff1 = normalizeAngle(sqAngle - rAngle);
+                    let diff2 = normalizeAngle(sqAngle - (rAngle + Math.PI));
+                    let angleDiff = Math.abs(diff1) < Math.abs(diff2) ? diff1 : diff2;
+
+                    if (Math.abs(angleDiff) < ANGLE_TOL) {
+                        // Sprawdź odległość środka lub końców krawędzi ekierki od odcinka linijki
+                        const projMid = projectPointOnSegment(sqMid, rE.p1, rE.p2);
+                        const projP1 = projectPointOnSegment(sqE.p1, rE.p1, rE.p2);
+                        const projP2 = projectPointOnSegment(sqE.p2, rE.p1, rE.p2);
+
+                        const minDist = Math.min(projMid.dist, projP1.dist, projP2.dist);
+                        // Upewnij się, że ekierka jest w pobliżu długości linijki
+                        const overlaps = (projMid.rawT > -0.2 && projMid.rawT < 1.2);
+
+                        if (minDist < SNAP_DIST && overlaps) {
+                            if (!bestMatch || minDist < bestMatch.dist) {
+                                bestMatch = {
+                                    dist: minDist,
+                                    angleDiff,
+                                    sqEdge: sqE,
+                                    rEdge: rE
+                                };
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (bestMatch) {
+                // Wyrównaj kąt ekierki dokładnie do krawędzi linijki
+                setSquare.angle = normalizeAngle(setSquare.angle - bestMatch.angleDiff);
+                
+                // Przelicz krawędź po korekcie kąta i dosuń ekierkę do linii linijki
+                const updatedSqEdge = getSetSquareEdges().find(e => e.id === bestMatch.sqEdge.id);
+                const proj = projectPointOnLine(updatedSqEdge.p1, bestMatch.rEdge.p1, bestMatch.rEdge.p2);
+                
+                setSquare.x += (proj.point.x - updatedSqEdge.p1.x);
+                setSquare.y += (proj.point.y - updatedSqEdge.p1.y);
+
+                state.isSnappedToRuler = true;
+                state.snappedEdgeInfo = { sqId: bestMatch.sqEdge.id, rEdge: bestMatch.rEdge };
+            } else {
+                state.isSnappedToRuler = false;
+                state.snappedEdgeInfo = null;
+            }
+            updateSnapUI();
+        }
+
+        function normalizeAngle(a) {
+            while (a > Math.PI) a -= 2 * Math.PI;
+            while (a < -Math.PI) a += 2 * Math.PI;
+            return a;
+        }
+
+        function updateSnapUI() {
+            const el = document.getElementById('snapIndicator');
+            if (state.isSnappedToRuler) {
+                el.classList.remove('hidden');
+            } else {
+                el.classList.add('hidden');
+            }
+        }
+
+        // ==========================================
+        // PRZYCIĄGANIE KURSORA OŁÓWKA DO PRZYRZĄDÓW I PUNKTÓW
+        // ==========================================
+        function getSnappedCursor(wx, wy, constrainToEdge = null) {
+            const SNAP_RADIUS = 16;
+
+            // Jeśli rysujemy już wzdłuż konkretnej krawędzi przyrządu, trzymaj się jej!
+            if (constrainToEdge) {
+                const proj = projectPointOnSegment({ x: wx, y: wy }, constrainToEdge.p1, constrainToEdge.p2);
+                // Przyciąganie do pełnych milimetrów na krawędzi z podziałką!
+                let finalPt = proj.point;
+                if (constrainToEdge.isScale) {
+                    const edgeVec = { x: constrainToEdge.p2.x - constrainToEdge.p1.x, y: constrainToEdge.p2.y - constrainToEdge.p1.y };
+                    const edgeLen = Math.hypot(edgeVec.x, edgeVec.y);
+                    const ux = edgeVec.x / edgeLen;
+                    const uy = edgeVec.y / edgeLen;
+                    const distFromStart = Math.hypot(finalPt.x - constrainToEdge.p1.x, finalPt.y - constrainToEdge.p1.y);
+                    const offset = constrainToEdge.scaleStartOffset || 0;
+                    const relDist = distFromStart - offset;
+                    // Zaokrąglij do 1 mm (5 px)
+                    const snappedMm = Math.round(relDist / PX_PER_MM) * PX_PER_MM + offset;
+                    const clampedDist = Math.max(0, Math.min(edgeLen, snappedMm));
+                    finalPt = {
+                        x: constrainToEdge.p1.x + ux * clampedDist,
+                        y: constrainToEdge.p1.y + uy * clampedDist
+                    };
+                }
+                return { x: finalPt.x, y: finalPt.y, type: 'edge', edge: constrainToEdge };
+            }
+
+            // 1. Sprawdź przyciąganie do istniejących punktów na kartce
+            for (const el of state.elements) {
+                if (el.type === 'point') {
+                    const d = Math.hypot(wx - el.x, wy - el.y);
+                    if (d < 14) {
+                        return { x: el.x, y: el.y, type: 'point', label: el.label };
+                    }
+                }
+            }
+
+            // 2. Sprawdź przyciąganie do krawędzi ekierki (ma priorytet, bo zwykle leży na wierzchu)
+            let bestEdgeSnap = null;
+            if (setSquare.visible) {
+                for (const edge of getSetSquareEdges()) {
+                    const proj = projectPointOnSegment({ x: wx, y: wy }, edge.p1, edge.p2);
+                    if (proj.dist < SNAP_RADIUS) {
+                        if (!bestEdgeSnap || proj.dist < bestEdgeSnap.dist) {
+                            bestEdgeSnap = { ...proj, edge, instrument: 'setsquare' };
+                        }
+                    }
+                }
+            }
+
+            // 3. Sprawdź przyciąganie do krawędzi linijki
+            if (ruler.visible) {
+                for (const edge of getRulerEdges()) {
+                    const proj = projectPointOnSegment({ x: wx, y: wy }, edge.p1, edge.p2);
+                    if (proj.dist < SNAP_RADIUS) {
+                        if (!bestEdgeSnap || proj.dist < bestEdgeSnap.dist) {
+                            bestEdgeSnap = { ...proj, edge, instrument: 'ruler' };
+                        }
+                    }
+                }
+            }
+
+            if (bestEdgeSnap) {
+                let finalPt = bestEdgeSnap.point;
+                if (bestEdgeSnap.edge.isScale) {
+                    const edge = bestEdgeSnap.edge;
+                    const edgeVec = { x: edge.p2.x - edge.p1.x, y: edge.p2.y - edge.p1.y };
+                    const edgeLen = Math.hypot(edgeVec.x, edgeVec.y);
+                    const ux = edgeVec.x / edgeLen;
+                    const uy = edgeVec.y / edgeLen;
+                    const distFromStart = Math.hypot(finalPt.x - edge.p1.x, finalPt.y - edge.p1.y);
+                    const offset = edge.scaleStartOffset || 0;
+                    const relDist = distFromStart - offset;
+                    const snappedMm = Math.round(relDist / PX_PER_MM) * PX_PER_MM + offset;
+                    const clampedDist = Math.max(0, Math.min(edgeLen, snappedMm));
+                    finalPt = {
+                        x: edge.p1.x + ux * clampedDist,
+                        y: edge.p1.y + uy * clampedDist
+                    };
+                }
+                return { x: finalPt.x, y: finalPt.y, type: 'edge', edge: bestEdgeSnap.edge };
+            }
+
+            // 4. Delikatne przyciąganie do węzłów kratki (jeśli kratka włączona)
+            if (state.showGrid) {
+                const gx = Math.round(wx / GRID_SIZE) * GRID_SIZE;
+                const gy = Math.round(wy / GRID_SIZE) * GRID_SIZE;
+                if (Math.hypot(wx - gx, wy - gy) < 8) {
+                    return { x: gx, y: gy, type: 'grid' };
+                }
+            }
+
+            return { x: wx, y: wy, type: 'free' };
+        }
+
+        // ==========================================
+        // DETEKCJA KLIKNIĘCIA W PRZYRZĄDY (HIT TESTING)
+        // ==========================================
+        function hitTestSetSquare(wx, wy) {
+            if (!setSquare.visible) return null;
+            const loc = worldToLocal(wx, wy, setSquare);
+            const L = setSquare.legPx;
+
+            // Uchwyt obrotu przy wierzchołku górnym (0, -L) lub prawym (L, 0)
+            const distRot1 = Math.hypot(loc.x - (L - 35), loc.y - (-20));
+            const distRot2 = Math.hypot(loc.x - 25, loc.y - (-L + 45));
+            if (distRot1 < 22 || distRot2 < 22) {
+                return 'setsquare-rotate';
+            }
+
+            // Wnętrze trójkąta: x >= -6, y <= 6, x - y <= L + 6 (z wyłączeniem wewnętrznego wycięcia, ale dla łatwości chwytamy cały trójkąt)
+            if (loc.x >= -6 && loc.y <= 6 && (loc.x - loc.y) <= L + 6) {
+                return 'setsquare';
+            }
+            return null;
+        }
+
+        function hitTestRuler(wx, wy) {
+            if (!ruler.visible) return null;
+            const loc = worldToLocal(wx, wy, ruler);
+            const w = ruler.totalWidth;
+            const h = ruler.heightPx;
+
+            // Uchwyt obrotu po prawej stronie linijki
+            if (Math.hypot(loc.x - (w - 30), loc.y - h / 2) < 22) {
+                return 'ruler-rotate';
+            }
+
+            if (loc.x >= -6 && loc.x <= w + 6 && loc.y >= -6 && loc.y <= h + 6) {
+                return 'ruler';
+            }
+            return null;
+        }
+
+        // ==========================================
+        // OBSŁUGA ZDARZEŃ MYSZY I DOTYKU
+        // ==========================================
+        let pointerPos = { x: 0, y: 0 };
+
+        function getEventCoords(e) {
+            const rect = canvas.getBoundingClientRect();
+            const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+            const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+            return {
+                x: clientX - rect.left,
+                y: clientY - rect.top
+            };
+        }
+
+        canvas.addEventListener('pointerdown', onPointerDown);
+        window.addEventListener('pointermove', onPointerMove);
+        window.addEventListener('pointerup', onPointerUp);
+
+        // Obrót przyrządu kółkiem myszy
+        canvas.addEventListener('wheel', (e) => {
+            e.preventDefault();
+            const step = e.shiftKey ? 0.1 : 1.0; // Shift = precyzja 0.1 stopnia!
+            const dir = e.deltaY > 0 ? 1 : -1;
+            rotateActiveInstrument(dir * step);
+        }, { passive: false });
+
+        function onPointerDown(e) {
+            const pt = getEventCoords(e);
+            pointerPos = pt;
+
+            // Sprawdź czy kliknięto w uchwyt obrotu lub korpus przyrządu (w trybie 'move' lub gdy kliknięto bezpośrednio w uchwyt obrotu)
+            const sqHit = hitTestSetSquare(pt.x, pt.y);
+            const rHit = hitTestRuler(pt.x, pt.y);
+
+            // W trybie 'move' można przesuwać i obracać przyrządy
+            // W trybach rysowania można obracać przyrządy za uchwyty obrotu, a rysować przy krawędziach!
+            if (state.tool === 'move' || sqHit === 'setsquare-rotate' || rHit === 'ruler-rotate') {
+                if (sqHit) {
+                    setActiveInstrument('setsquare');
+                    state.dragTarget = sqHit;
+                    if (sqHit === 'setsquare') {
+                        state.dragOffset = { x: pt.x - setSquare.x, y: pt.y - setSquare.y };
+                    } else {
+                        state.initialAngle = setSquare.angle;
+                        state.initialPointerAngle = Math.atan2(pt.y - setSquare.y, pt.x - setSquare.x);
+                    }
+                    render();
+                    return;
+                }
+                if (rHit) {
+                    setActiveInstrument('ruler');
+                    state.dragTarget = rHit;
+                    if (rHit === 'ruler') {
+                        state.dragOffset = { x: pt.x - ruler.x, y: pt.y - ruler.y };
+                    } else {
+                        state.initialAngle = ruler.angle;
+                        state.initialPointerAngle = Math.atan2(pt.y - ruler.y, pt.x - ruler.x);
+                    }
+                    render();
+                    return;
+                }
+            }
+
+            // Obsługa narzędzi rysujących
+            if (state.tool === 'pencil' || state.tool === 'line') {
+                const snap = getSnappedCursor(pt.x, pt.y);
+                state.isDrawing = true;
+                state.drawStart = { x: snap.x, y: snap.y };
+                state.drawCurrent = { x: snap.x, y: snap.y };
+                state.lockedEdge = snap.type === 'edge' ? snap.edge : null;
+                render();
+                return;
+            }
+
+            if (state.tool === 'point') {
+                const snap = getSnappedCursor(pt.x, pt.y);
+                // Sprawdź czy nie kliknięto w istniejący punkt (edycja nazwy)
+                const existing = findElementAt(pt.x, pt.y, 'point');
+                if (existing) {
+                    openPointModal(existing);
+                    return;
+                }
+                const label = getNextPointLabel();
+                addElement({
+                    type: 'point',
+                    x: snap.x,
+                    y: snap.y,
+                    label: label,
+                    color: state.color
+                });
+                render();
+                return;
+            }
+
+            if (state.tool === 'rightangle') {
+                placeRightAngleMark(pt.x, pt.y);
+                render();
+                return;
+            }
+
+            if (state.tool === 'eraser') {
+                eraseElementAt(pt.x, pt.y);
+                render();
+                return;
+            }
+        }
+
+        function onPointerMove(e) {
+            const pt = getEventCoords(e);
+            pointerPos = pt;
+
+            // 1. Przesuwanie lub obracanie przyrządów
+            if (state.dragTarget === 'ruler') {
+                ruler.x = pt.x - state.dragOffset.x;
+                ruler.y = pt.y - state.dragOffset.y;
+                // Jeśli ekierka była przyciągnięta, aktualizujemy stan przyciągnięcia
+                checkAndSnapSetSquareToRuler();
+                render();
+                return;
+            }
+
+            if (state.dragTarget === 'ruler-rotate') {
+                const currAngle = Math.atan2(pt.y - ruler.y, pt.x - ruler.x);
+                let newAngle = state.initialAngle + (currAngle - state.initialPointerAngle);
+                // Delikatne przyciąganie do wielokrotności 15 stopni
+                newAngle = snapAngleToCommon(newAngle);
+                ruler.angle = normalizeAngle(newAngle);
+                checkAndSnapSetSquareToRuler();
+                updateAngleReadout();
+                render();
+                return;
+            }
+
+            if (state.dragTarget === 'setsquare') {
+                const targetX = pt.x - state.dragOffset.x;
+                const targetY = pt.y - state.dragOffset.y;
+
+                // KIEDY EKIERKA JEST PRZYCIĄGNIĘTA DO LINIJKI: ŚLIZGANIE WZDŁUŻ KRAWĘDZI!
+                if (state.isSnappedToRuler && state.snappedEdgeInfo && ruler.visible) {
+                    const rEdge = state.snappedEdgeInfo.rEdge;
+                    const rVec = { x: rEdge.p2.x - rEdge.p1.x, y: rEdge.p2.y - rEdge.p1.y };
+                    const rLen = Math.hypot(rVec.x, rVec.y);
+                    const ux = rVec.x / rLen;
+                    const uy = rVec.y / rLen;
+
+                    // Wektor przesunięcia od aktualnej pozycji
+                    const dx = targetX - setSquare.x;
+                    const dy = targetY - setSquare.y;
+
+                    // Składowa wzdłuż linijki (ślizg) oraz składowa prostopadła (oderwanie)
+                    const along = dx * ux + dy * uy;
+                    const perp = Math.abs(-dx * uy + dy * ux);
+
+                    if (perp < 28) {
+                        // Ślizgamy ekierkę idealnie po linijce bez zmiany kąta!
+                        setSquare.x += along * ux;
+                        setSquare.y += along * uy;
+                        render();
+                        return;
+                    } else {
+                        // Użytkownik odciągnął ekierkę od linijki
+                        state.isSnappedToRuler = false;
+                        state.snappedEdgeInfo = null;
+                        updateSnapUI();
+                    }
+                }
+
+                setSquare.x = targetX;
+                setSquare.y = targetY;
+                checkAndSnapSetSquareToRuler();
+                render();
+                return;
+            }
+
+            if (state.dragTarget === 'setsquare-rotate') {
+                const currAngle = Math.atan2(pt.y - setSquare.y, pt.x - setSquare.x);
+                let newAngle = state.initialAngle + (currAngle - state.initialPointerAngle);
+                newAngle = snapAngleToCommon(newAngle);
+                setSquare.angle = normalizeAngle(newAngle);
+                checkAndSnapSetSquareToRuler();
+                updateAngleReadout();
+                render();
+                return;
+            }
+
+            // 2. Rysowanie ołówkiem / prostą
+            if (state.isDrawing) {
+                const snap = getSnappedCursor(pt.x, pt.y, state.lockedEdge);
+                state.drawCurrent = { x: snap.x, y: snap.y };
+                state.snapInfo = snap;
+                render();
+                return;
+            }
+
+            // 3. Podgląd przyciągania kursora przed rozpoczęciem rysowania
+            if (state.tool === 'pencil' || state.tool === 'line' || state.tool === 'point') {
+                state.snapInfo = getSnappedCursor(pt.x, pt.y);
+                render();
+            } else {
+                state.snapInfo = null;
+            }
+        }
+
+        function onPointerUp(e) {
+            if (state.dragTarget) {
+                state.dragTarget = null;
+                render();
+                return;
+            }
+
+            if (state.isDrawing) {
+                state.isDrawing = false;
+                const dist = Math.hypot(state.drawCurrent.x - state.drawStart.x, state.drawCurrent.y - state.drawStart.y);
+                if (dist > 4) {
+                    addElement({
+                        type: state.tool === 'line' ? 'line' : 'segment',
+                        x1: state.drawStart.x,
+                        y1: state.drawStart.y,
+                        x2: state.drawCurrent.x,
+                        y2: state.drawCurrent.y,
+                        color: state.color,
+                        thickness: state.thickness
+                    });
+                }
+                state.drawStart = null;
+                state.drawCurrent = null;
+                state.lockedEdge = null;
+                render();
+            }
+        }
+
+        function snapAngleToCommon(angle) {
+            const deg = (angle * 180) / Math.PI;
+            const snapTargets = [0, 30, 45, 60, 90, 120, 135, 150, 180, -30, -45, -60, -90, -120, -135, -150, -180];
+            for (const target of snapTargets) {
+                if (Math.abs(deg - target) < 1.8) {
+                    return (target * Math.PI) / 180;
+                }
+            }
+            return angle;
+        }
+
+        // ==========================================
+        // ZARZĄDZANIE ELEMENTAMI I HISTORIĄ (UNDO/REDO)
+        // ==========================================
+        function addElement(el) {
+            el.id = Date.now() + Math.random();
+            state.elements.push(el);
+            saveHistory();
+        }
+
+        function saveHistory() {
+            state.history = state.history.slice(0, state.historyIndex + 1);
+            state.history.push(JSON.parse(JSON.stringify(state.elements)));
+            state.historyIndex++;
+            updateHistoryButtons();
+        }
+
+        function undo() {
+            if (state.historyIndex > 0) {
+                state.historyIndex--;
+                state.elements = JSON.parse(JSON.stringify(state.history[state.historyIndex]));
+                updateHistoryButtons();
+                render();
+            }
+        }
+
+        function redo() {
+            if (state.historyIndex < state.history.length - 1) {
+                state.historyIndex++;
+                state.elements = JSON.parse(JSON.stringify(state.history[state.historyIndex]));
+                updateHistoryButtons();
+                render();
+            }
+        }
+
+        function updateHistoryButtons() {
+            document.getElementById('undoBtn').disabled = state.historyIndex <= 0;
+            document.getElementById('redoBtn').disabled = state.historyIndex >= state.history.length - 1;
+        }
+
+        function getNextPointLabel() {
+            const used = new Set(state.elements.filter(e => e.type === 'point').map(e => e.label));
+            const letters = ['A', 'B', 'C', 'D', 'P', 'E', 'F', 'G', 'H', 'K', 'L', 'M', 'N', 'O', 'R', 'S'];
+            for (const l of letters) {
+                if (!used.has(l)) return l;
+            }
+            return 'P' + (used.size + 1);
+        }
+
+        function findElementAt(wx, wy, filterType = null) {
+            for (let i = state.elements.length - 1; i >= 0; i--) {
+                const el = state.elements[i];
+                if (filterType && el.type !== filterType) continue;
+
+                if (el.type === 'point') {
+                    if (Math.hypot(wx - el.x, wy - el.y) < 16) return el;
+                } else if (el.type === 'segment') {
+                    const proj = projectPointOnSegment({ x: wx, y: wy }, { x: el.x1, y: el.y1 }, { x: el.x2, y: el.y2 });
+                    if (proj.dist < 12) return el;
+                } else if (el.type === 'line') {
+                    const proj = projectPointOnLine({ x: wx, y: wy }, { x: el.x1, y: el.y1 }, { x: el.x2, y: el.y2 });
+                    if (proj.dist < 12) return el;
+                } else if (el.type === 'rightangle') {
+                    if (Math.hypot(wx - el.x, wy - el.y) < 22) return el;
+                }
+            }
+            return null;
+        }
+
+        function eraseElementAt(wx, wy) {
+            const target = findElementAt(wx, wy);
+            if (target) {
+                if (target.locked) return; // Nie pozwól usunąć elementów bazowych zadania
+                state.elements = state.elements.filter(e => e.id !== target.id);
+                saveHistory();
+            }
+        }
+
+        // Oznaczanie kąta prostego w miejscu przecięcia lub przy wierzchołku ekierki
+        function placeRightAngleMark(wx, wy) {
+            // Szukamy dwóch przecinających się lub stykających linii/odcinków w pobliżu kliknięcia
+            const lines = state.elements.filter(e => e.type === 'segment' || e.type === 'line');
+            let bestIntersection = null;
+
+            for (let i = 0; i < lines.length; i++) {
+                for (let j = i + 1; j < lines.length; j++) {
+                    const inter = getLineIntersection(lines[i], lines[j]);
+                    if (inter) {
+                        const d = Math.hypot(wx - inter.x, wy - inter.y);
+                        if (d < 35) {
+                            // Sprawdź czy kąt jest bliski 90 stopni
+                            const a1 = Math.atan2(lines[i].y2 - lines[i].y1, lines[i].x2 - lines[i].x1);
+                            const a2 = Math.atan2(lines[j].y2 - lines[j].y1, lines[j].x2 - lines[j].x1);
+                            const diff = Math.abs(Math.sin(a1 - a2)); // sin(90°) = 1
+                            if (diff > 0.96) {
+                                // Określ ćwiartkę na podstawie pozycji kliknięcia względem przecięcia
+                                const clickAngle = Math.atan2(wy - inter.y, wx - inter.x);
+                                // Dopasuj kąt startowy łuku
+                                const baseAngles = [a1, a1 + Math.PI, a2, a2 + Math.PI].map(normalizeAngle);
+                                let startAngle = a1;
+                                for (const ba of baseAngles) {
+                                    const mid = normalizeAngle(ba + Math.PI / 4);
+                                    if (Math.abs(normalizeAngle(clickAngle - mid)) < Math.PI / 4 + 0.1) {
+                                        startAngle = ba;
+                                        break;
+                                    }
+                                }
+                                bestIntersection = { x: inter.x, y: inter.y, startAngle };
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (bestIntersection) {
+                addElement({
+                    type: 'rightangle',
+                    x: bestIntersection.x,
+                    y: bestIntersection.y,
+                    startAngle: bestIntersection.startAngle,
+                    color: state.color
+                });
+            } else {
+                // Jeśli kliknięto przy wierzchołku kąta prostego ekierki
+                const sqCorner = localToWorld(0, 0, setSquare);
+                if (setSquare.visible && Math.hypot(wx - sqCorner.x, wy - sqCorner.y) < 35) {
+                    addElement({
+                        type: 'rightangle',
+                        x: sqCorner.x,
+                        y: sqCorner.y,
+                        startAngle: normalizeAngle(setSquare.angle - Math.PI / 2),
+                        color: state.color
+                    });
+                }
+            }
+        }
+
+        function getLineIntersection(l1, l2) {
+            const x1 = l1.x1, y1 = l1.y1, x2 = l1.x2, y2 = l1.y2;
+            const x3 = l2.x1, y3 = l2.y1, x4 = l2.x2, y4 = l2.y2;
+            const denom = (x1 - x2) * (y3 - y4) - (y1 - y2) * (x3 - x4);
+            if (Math.abs(denom) < 0.0001) return null;
+            const t = ((x1 - x3) * (y3 - y4) - (y1 - y3) * (x3 - x4)) / denom;
+            return {
+                x: x1 + t * (x2 - x1),
+                y: y1 + t * (y2 - y1)
+            };
+        }
+
+        // ==========================================
+        // RENDEROWANIE (RYSOWANIE NA CANVAS)
+        // ==========================================
+        function resizeCanvas() {
+            const container = document.getElementById('canvasContainer');
+            const dpr = window.devicePixelRatio || 1;
+            canvas.width = container.clientWidth * dpr;
+            canvas.height = container.clientHeight * dpr;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            render();
+        }
+
+        window.addEventListener('resize', resizeCanvas);
+
+        function render() {
+            const w = canvas.width / (window.devicePixelRatio || 1);
+            const h = canvas.height / (window.devicePixelRatio || 1);
+
+            ctx.clearRect(0, 0, w, h);
+
+            // 1. Tło kartki i kratka zeszytowa
+            drawPaperBackground(w, h);
+
+            // 2. Podpowiedzi wizualne do zadań (jeśli aktywne)
+            if (state.mode === 'tasks' && state.showVisualHint) {
+                drawTaskVisualHint();
+            }
+
+            // 3. Narysowane elementy geometryczne
+            drawElements();
+
+            // 4. Podgląd aktualnie rysowanego odcinka/prostej z pomiarem długości
+            if (state.isDrawing && state.drawStart && state.drawCurrent) {
+                drawActiveStrokePreview(w, h);
+            }
+
+            // 5. Wirtualna Linijka
+            if (ruler.visible) {
+                drawRuler();
+            }
+
+            // 6. Wirtualna Ekierka
+            if (setSquare.visible) {
+                drawSetSquare();
+            }
+
+            // 7. Wskaźnik przyciągania kursora ołówka
+            if (state.snapInfo && (state.tool === 'pencil' || state.tool === 'line' || state.tool === 'point')) {
+                drawSnapCursor(state.snapInfo);
+            }
+        }
+
+        function drawPaperBackground(w, h) {
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, w, h);
+
+            if (!state.showGrid) return;
+
+            ctx.save();
+            // Linie kratki co 25px (0.5 cm)
+            ctx.beginPath();
+            ctx.strokeStyle = '#e0f2fe'; // delikatny błękit zeszytowy
+            ctx.lineWidth = 1;
+
+            for (let x = 0; x < w; x += GRID_SIZE) {
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, h);
+            }
+            for (let y = 0; y < h; y += GRID_SIZE) {
+                ctx.moveTo(0, y);
+                ctx.lineTo(w, y);
+            }
+            ctx.stroke();
+
+            // Czerwony margines jak w zeszycie szkolnym
+            ctx.beginPath();
+            ctx.strokeStyle = '#fecaca';
+            ctx.lineWidth = 1.5;
+            ctx.moveTo(75, 0);
+            ctx.lineTo(75, h);
+            ctx.stroke();
+
+            ctx.restore();
+        }
+
+        function drawElements() {
+            const w = canvas.width / (window.devicePixelRatio || 1);
+            const h = canvas.height / (window.devicePixelRatio || 1);
+
+            for (const el of state.elements) {
+                ctx.save();
+                ctx.strokeStyle = el.color || '#334155';
+                ctx.fillStyle = el.color || '#334155';
+                ctx.lineWidth = el.thickness || 2;
+                ctx.lineCap = 'round';
+
+                if (el.type === 'segment') {
+                    ctx.beginPath();
+                    ctx.moveTo(el.x1, el.y1);
+                    ctx.lineTo(el.x2, el.y2);
+                    ctx.stroke();
+
+                    // Jeśli to odcinek bazowy zadania z etykietą prostej
+                    if (el.label) {
+                        ctx.font = 'italic bold 14px Inter, sans-serif';
+                        ctx.fillText(el.label, el.x2 + 10, el.y2 - 8);
+                    }
+                } else if (el.type === 'line') {
+                    // Przedłuż prostą przez cały ekran
+                    const dx = el.x2 - el.x1;
+                    const dy = el.y2 - el.y1;
+                    const len = Math.hypot(dx, dy);
+                    if (len > 0) {
+                        const ux = dx / len;
+                        const uy = dy / len;
+                        const span = Math.max(w, h) * 1.5;
+                        ctx.beginPath();
+                        ctx.moveTo(el.x1 - ux * span, el.y1 - uy * span);
+                        ctx.lineTo(el.x1 + ux * span, el.y1 + uy * span);
+                        ctx.stroke();
+                    }
+                    if (el.label) {
+                        ctx.font = 'italic bold 15px Inter, sans-serif';
+                        ctx.fillText(el.label, el.x2 + 12, el.y2 - 10);
+                    }
+                } else if (el.type === 'point') {
+                    // Kropka punktu
+                    ctx.beginPath();
+                    ctx.arc(el.x, el.y, 4.5, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    // Biała obwódka dla czytelności
+                    ctx.lineWidth = 1.5;
+                    ctx.strokeStyle = '#ffffff';
+                    ctx.stroke();
+
+                    // Nazwa punktu
+                    ctx.font = 'bold 15px Inter, sans-serif';
+                    ctx.fillStyle = el.color || '#1e293b';
+                    ctx.fillText(el.label, el.x + 8, el.y - 8);
+                } else if (el.type === 'rightangle') {
+                    const r = 22;
+                    ctx.beginPath();
+                    ctx.arc(el.x, el.y, r, el.startAngle, el.startAngle + Math.PI / 2);
+                    ctx.stroke();
+
+                    // Kropka wewnątrz łuku (polski symbol kąta prostego)
+                    const midAngle = el.startAngle + Math.PI / 4;
+                    ctx.beginPath();
+                    ctx.arc(el.x + Math.cos(midAngle) * (r * 0.55), el.y + Math.sin(midAngle) * (r * 0.55), 2, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                ctx.restore();
+            }
+        }
+
+        function drawActiveStrokePreview(w, h) {
+            const p1 = state.drawStart;
+            const p2 = state.drawCurrent;
+            const distPx = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+            const distCm = (distPx / PX_PER_CM).toFixed(1);
+            const distMm = Math.round(distPx / PX_PER_MM);
+
+            ctx.save();
+            ctx.strokeStyle = state.color;
+            ctx.lineWidth = state.thickness;
+            ctx.lineCap = 'round';
+
+            if (state.tool === 'line' && distPx > 2) {
+                const ux = (p2.x - p1.x) / distPx;
+                const uy = (p2.y - p1.y) / distPx;
+                const span = Math.max(w, h) * 1.5;
+                ctx.beginPath();
+                ctx.moveTo(p1.x - ux * span, p1.y - uy * span);
+                ctx.lineTo(p1.x + ux * span, p1.y + uy * span);
+                ctx.stroke();
+            } else {
+                ctx.beginPath();
+                ctx.moveTo(p1.x, p1.y);
+                ctx.lineTo(p2.x, p2.y);
+                ctx.stroke();
+            }
+
+            // Dymek z długością na żywo (dla odcinka)
+            if (state.tool === 'pencil' && distPx > 5) {
+                const midX = (p1.x + p2.x) / 2;
+                const midY = (p1.y + p2.y) / 2 - 28;
+                const label = `${distCm.replace('.', ',')} cm (${distMm} mm)`;
+
+                ctx.font = 'bold 12px Inter, sans-serif';
+                const textW = ctx.measureText(label).width;
+                const boxW = textW + 16;
+                const boxH = 24;
+
+                ctx.fillStyle = '#1e293b';
+                ctx.beginPath();
+                ctx.roundRect(midX - boxW / 2, midY - boxH / 2, boxW, boxH, 6);
+                ctx.fill();
+
+                ctx.fillStyle = '#ffffff';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(label, midX, midY);
+            }
+
+            ctx.restore();
+        }
+
+        function drawSnapCursor(snap) {
+            ctx.save();
+            if (snap.type === 'edge') {
+                // Zielony celownik przyklejony do krawędzi przyrządu
+                ctx.strokeStyle = '#059669';
+                ctx.fillStyle = 'rgba(16, 185, 129, 0.25)';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.arc(snap.x, snap.y, 7, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+            } else if (snap.type === 'point') {
+                // Niebieskie kółko przy punkcie
+                ctx.strokeStyle = '#2563eb';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.arc(snap.x, snap.y, 8, 0, Math.PI * 2);
+                ctx.stroke();
+            }
+            ctx.restore();
+        }
+
+        // ==========================================
+        // RYSOWANIE REALISTYCZNEJ LINIJKI
+        // ==========================================
+        function drawRuler() {
+            ctx.save();
+            ctx.translate(ruler.x, ruler.y);
+            ctx.rotate(ruler.angle);
+
+            const w = ruler.totalWidth;
+            const h = ruler.heightPx;
+            const isActive = state.activeInstrument === 'ruler';
+
+            // Cień pod linijką
+            ctx.shadowColor = 'rgba(15, 23, 42, 0.15)';
+            ctx.shadowBlur = 12;
+            ctx.shadowOffsetY = 4;
+
+            // Półprzezroczysty plastikowy korpus
+            ctx.fillStyle = isActive ? 'rgba(224, 242, 254, 0.72)' : 'rgba(241, 245, 249, 0.68)';
+            ctx.strokeStyle = isActive ? '#0284c7' : '#64748b';
+            ctx.lineWidth = isActive ? 2 : 1.5;
+
+            ctx.beginPath();
+            ctx.roundRect(0, 0, w, h, [2, 2, 8, 8]);
+            ctx.fill();
+            ctx.shadowColor = 'transparent';
+            ctx.stroke();
+
+            // Podświetlenie krawędzi styku podczas przyciągnięcia ekierki
+            if (state.isSnappedToRuler) {
+                ctx.strokeStyle = '#10b981';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.moveTo(0, 0);
+                ctx.lineTo(w, 0);
+                ctx.stroke();
+            }
+
+            // Podziałka milimetrowa i centymetrowa na górnej krawędzi (y = 0)
+            ctx.strokeStyle = '#0f172a';
+            ctx.fillStyle = '#0f172a';
+            ctx.font = 'bold 12px Inter, sans-serif';
+            ctx.textAlign = 'center';
+
+            const totalMm = ruler.lengthCm * 10;
+            for (let mm = 0; mm <= totalMm; mm++) {
+                const x = ruler.marginPx + mm * PX_PER_MM;
+                let tickH = 8;
+                ctx.lineWidth = 1;
+
+                if (mm % 10 === 0) {
+                    tickH = 18;
+                    ctx.lineWidth = 1.6;
+                    ctx.fillText((mm / 10).toString(), x, 32);
+                } else if (mm % 5 === 0) {
+                    tickH = 13;
+                    ctx.lineWidth = 1.2;
+                }
+
+                ctx.beginPath();
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, tickH);
+                ctx.stroke();
+            }
+
+            // Oznaczenie jednostki "cm"
+            ctx.font = '600 10px Inter, sans-serif';
+            ctx.fillStyle = '#475569';
+            ctx.fillText('cm', ruler.marginPx + 18, 32);
+
+            // Uchwyt obrotu po prawej stronie
+            const rotX = w - 30;
+            const rotY = h / 2;
+            ctx.fillStyle = isActive ? '#0284c7' : '#64748b';
+            ctx.beginPath();
+            ctx.arc(rotX, rotY, 14, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Ikona strzałki obrotu wewnątrz uchwytu
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(rotX, rotY, 6, 0, Math.PI * 1.5);
+            ctx.stroke();
+
+            ctx.restore();
+        }
+
+        // ==========================================
+        // RYSOWANIE REALISTYCZNEJ EKIERKI
+        // ==========================================
+        function drawSetSquare() {
+            ctx.save();
+            ctx.translate(setSquare.x, setSquare.y);
+            ctx.rotate(setSquare.angle);
+
+            const L = setSquare.legPx;
+            const isActive = state.activeInstrument === 'setsquare';
+
+            ctx.shadowColor = 'rgba(15, 23, 42, 0.16)';
+            ctx.shadowBlur = 14;
+            ctx.shadowOffsetY = 5;
+
+            // Zewnętrzny trójkąt ekierki: (0,0), (L,0), (0,-L)
+            ctx.fillStyle = isActive ? 'rgba(254, 243, 199, 0.72)' : 'rgba(254, 249, 195, 0.65)';
+            ctx.strokeStyle = isActive ? '#d97706' : '#64748b';
+            ctx.lineWidth = isActive ? 2 : 1.5;
+
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(L, 0);
+            ctx.lineTo(0, -L);
+            ctx.closePath();
+            ctx.fill();
+            ctx.shadowColor = 'transparent';
+            ctx.stroke();
+
+            // Wewnętrzne wycięcie trójkątne (jak w prawdziwej ekierce)
+            const inset = 68;
+            if (L > inset * 2.5) {
+                ctx.save();
+                ctx.globalCompositeOperation = 'destination-out';
+                ctx.beginPath();
+                ctx.moveTo(inset, -inset);
+                ctx.lineTo(L - inset * 1.8, -inset);
+                ctx.lineTo(inset, -(L - inset * 1.8));
+                ctx.closePath();
+                ctx.fill();
+                ctx.restore();
+
+                // Obramowanie wycięcia
+                ctx.strokeStyle = isActive ? 'rgba(217, 119, 6, 0.5)' : 'rgba(100, 116, 139, 0.4)';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.moveTo(inset, -inset);
+                ctx.lineTo(L - inset * 1.8, -inset);
+                ctx.lineTo(inset, -(L - inset * 1.8));
+                ctx.closePath();
+                ctx.stroke();
+            }
+
+            // Wyraźne oznaczenie kąta prostego 90° w wierzchołku (0, 0)
+            ctx.strokeStyle = '#dc2626';
+            ctx.fillStyle = '#dc2626';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.arc(0, 0, 26, -Math.PI / 2, 0);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.arc(10, -10, 2.2, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Podziałka na poziomej przyprostokątnej (od (0,0) w prawo)
+            ctx.strokeStyle = '#0f172a';
+            ctx.fillStyle = '#0f172a';
+            ctx.font = 'bold 11px Inter, sans-serif';
+            ctx.textAlign = 'center';
+
+            const totalMm = setSquare.legCm * 10;
+            for (let mm = 0; mm <= totalMm - 10; mm++) {
+                const x = mm * PX_PER_MM;
+                let tickH = 7;
+                ctx.lineWidth = 1;
+                if (mm % 10 === 0) {
+                    tickH = 15;
+                    ctx.lineWidth = 1.5;
+                    if (mm > 0) ctx.fillText((mm / 10).toString(), x, -19);
+                } else if (mm % 5 === 0) {
+                    tickH = 11;
+                }
+                ctx.beginPath();
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, -tickH);
+                ctx.stroke();
+            }
+
+            // Podziałka na pionowej przyprostokątnej (od (0,0) w górę)
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'middle';
+            for (let mm = 0; mm <= totalMm - 10; mm++) {
+                const y = -mm * PX_PER_MM;
+                let tickW = 7;
+                ctx.lineWidth = 1;
+                if (mm % 10 === 0) {
+                    tickW = 15;
+                    ctx.lineWidth = 1.5;
+                    if (mm > 0) ctx.fillText((mm / 10).toString(), 18, y);
+                } else if (mm % 5 === 0) {
+                    tickW = 11;
+                }
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(tickW, y);
+                ctx.stroke();
+            }
+
+            // Uchwyt obrotu przy prawym wierzchołku
+            const rotX = L - 35;
+            const rotY = -20;
+            ctx.fillStyle = isActive ? '#d97706' : '#64748b';
+            ctx.beginPath();
+            ctx.arc(rotX, rotY, 13, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(rotX, rotY, 5.5, 0, Math.PI * 1.5);
+            ctx.stroke();
+
+            ctx.restore();
+        }
+
+        // ==========================================
+        // STEROWANIE PRZYRZĄDAMI I NARZĘDZIAMI UI
+        // ==========================================
+        function setTool(toolName) {
+            state.tool = toolName;
+            document.querySelectorAll('.tool-btn').forEach(btn => btn.classList.remove('active'));
+            const activeBtn = document.getElementById('tool' + toolName.charAt(0).toUpperCase() + toolName.slice(1));
+            if (activeBtn) activeBtn.classList.add('active');
+
+            if (toolName === 'move') canvas.style.cursor = 'grab';
+            else if (toolName === 'eraser') canvas.style.cursor = 'cell';
+            else canvas.style.cursor = 'crosshair';
+            render();
+        }
+
+        function setColor(hex) {
+            state.color = hex;
+            document.querySelectorAll('.color-btn').forEach(btn => {
+                btn.classList.remove('ring-2', 'ring-offset-2', 'ring-blue-500');
+            });
+            const active = document.getElementById('color-' + hex);
+            if (active) active.classList.add('ring-2', 'ring-offset-2', 'ring-blue-500');
+        }
+
+        function setThickness(val) {
+            state.thickness = val;
+            document.querySelectorAll('.thick-btn').forEach(btn => {
+                btn.classList.remove('bg-blue-100', 'text-blue-700');
+                btn.classList.add('text-slate-600');
+            });
+            const active = document.getElementById('thick-' + val);
+            if (active) {
+                active.classList.add('bg-blue-100', 'text-blue-700');
+                active.classList.remove('text-slate-600');
+            }
+        }
+
+        function toggleInstrument(name) {
+            if (name === 'ruler') {
+                ruler.visible = !ruler.visible;
+                document.getElementById('toggleRulerBtn').classList.toggle('active', ruler.visible);
+                if (ruler.visible) setActiveInstrument('ruler');
+            } else {
+                setSquare.visible = !setSquare.visible;
+                document.getElementById('toggleSetSquareBtn').classList.toggle('active', setSquare.visible);
+                if (setSquare.visible) setActiveInstrument('setsquare');
+            }
+            checkAndSnapSetSquareToRuler();
+            render();
+        }
+
+        function setActiveInstrument(name) {
+            state.activeInstrument = name;
+            const badge = document.getElementById('activeInstBadge');
+            if (name === 'ruler') {
+                badge.textContent = 'Linijka';
+                badge.className = 'px-2 py-0.5 rounded-md bg-sky-100 text-sky-800';
+            } else {
+                badge.textContent = 'Ekierka';
+                badge.className = 'px-2 py-0.5 rounded-md bg-amber-100 text-amber-800';
+            }
+            updateAngleReadout();
+        }
+
+        function rotateActiveInstrument(degDelta) {
+            const radDelta = (degDelta * Math.PI) / 180;
+            if (state.activeInstrument === 'ruler' && ruler.visible) {
+                ruler.angle = normalizeAngle(ruler.angle + radDelta);
+            } else if (setSquare.visible) {
+                setSquare.angle = normalizeAngle(setSquare.angle + radDelta);
+            }
+            checkAndSnapSetSquareToRuler();
+            updateAngleReadout();
+            render();
+        }
+
+        function resetActiveInstrumentAngle() {
+            if (state.activeInstrument === 'ruler' && ruler.visible) {
+                ruler.angle = 0;
+            } else if (setSquare.visible) {
+                setSquare.angle = 0;
+            }
+            checkAndSnapSetSquareToRuler();
+            updateAngleReadout();
+            render();
+        }
+
+        function updateAngleReadout() {
+            const angle = state.activeInstrument === 'ruler' ? ruler.angle : setSquare.angle;
+            const deg = ((angle * 180) / Math.PI).toFixed(1);
+            document.getElementById('angleReadout').textContent = `${deg}°`;
+        }
+
+        function toggleGrid() {
+            state.showGrid = !state.showGrid;
+            const btn = document.getElementById('toggleGridBtn');
+            if (state.showGrid) {
+                btn.classList.add('bg-blue-50', 'text-blue-700');
+            } else {
+                btn.classList.remove('bg-blue-50', 'text-blue-700');
+            }
+            render();
+        }
+
+        function confirmClear() {
+            document.getElementById('clearModal').classList.remove('hidden');
+        }
+
+        function closeClearModal() {
+            document.getElementById('clearModal').classList.add('hidden');
+        }
+
+        function executeClear() {
+            state.elements = state.elements.filter(e => e.locked); // Zachowaj elementy zadania jeśli są
+            saveHistory();
+            closeClearModal();
+            render();
+        }
+
+        // Edycja nazwy punktu
+        function openPointModal(pointEl) {
+            state.editingPointId = pointEl.id;
+            const input = document.getElementById('pointNameInput');
+            input.value = pointEl.label;
+            document.getElementById('pointModal').classList.remove('hidden');
+            input.focus();
+        }
+
+        function closePointModal() {
+            document.getElementById('pointModal').classList.add('hidden');
+            state.editingPointId = null;
+        }
+
+        function savePointName() {
+            const val = document.getElementById('pointNameInput').value.trim();
+            if (val && state.editingPointId) {
+                const pt = state.elements.find(e => e.id === state.editingPointId);
+                if (pt) {
+                    pt.label = val;
+                    saveHistory();
+                    render();
+                }
+            }
+            closePointModal();
+        }
+
+        // ==========================================
+        // TRYB ZADAŃ I SAMOUCZEK Z WERYFIKACJĄ
+        // ==========================================
+        const TASKS = [
+            {
+                title: 'Zadanie 1: Odcinek o zadanej długości',
+                description: 'Narysuj odcinek <strong>AB</strong> o długości dokładnie <strong>6,5 cm</strong> (65 mm) oraz oznacz jego końce punktami <strong>A</strong> i <strong>B</strong>.',
+                steps: [
+                    'Wybierz narzędzie <strong>Ręka</strong> i ułóż linijkę w wygodnym miejscu na kartce.',
+                    'Wybierz <strong>Ołówek</strong>. Zbliż kursor do podziałki „0” na krawędzi linijki (pojawi się zielony celownik).',
+                    'Przeciągnij ołówek wzdłuż krawędzi linijki do wartości <strong>6,5 cm</strong> (65 mm).',
+                    'Wybierz narzędzie <strong>Punkt</strong> i kliknij oba końce odcinka, aby nadać im nazwy A i B.'
+                ],
+                setup: () => {
+                    state.elements = [];
+                    ruler.visible = true;
+                    ruler.x = 150;
+                    ruler.y = 260;
+                    ruler.angle = 0;
+                    setSquare.visible = false;
+                    document.getElementById('toggleRulerBtn').classList.add('active');
+                    document.getElementById('toggleSetSquareBtn').classList.remove('active');
+                    setActiveInstrument('ruler');
+                },
+                drawHint: () => {
+                    // Rysuj przerywany wzór odcinka 6.5 cm nad linijką
+                    const p1 = localToWorld(ruler.marginPx, -12, ruler);
+                    const p2 = localToWorld(ruler.marginPx + 6.5 * PX_PER_CM, -12, ruler);
+                    drawHintLine(p1, p2, '6,5 cm');
+                },
+                verify: () => {
+                    const segs = state.elements.filter(e => e.type === 'segment');
+                    const points = state.elements.filter(e => e.type === 'point');
+                    const targetPx = 6.5 * PX_PER_CM;
+
+                    const matchingSeg = segs.find(s => Math.abs(Math.hypot(s.x2 - s.x1, s.y2 - s.y1) - targetPx) <= 4);
+                    if (!matchingSeg) {
+                        const closest = segs[0] ? (Math.hypot(segs[0].x2 - segs[0].x1, segs[0].y2 - segs[0].y1) / PX_PER_CM).toFixed(1).replace('.', ',') : null;
+                        return {
+                            ok: false,
+                            msg: closest
+                                ? `Twój odcinek ma długość <strong>${closest} cm</strong>, a powinien mieć dokładnie <strong>6,5 cm</strong>. Przyklej ołówek do krawędzi linijki od 0 do 6,5!`
+                                : 'Nie narysowano jeszcze żadnego odcinka. Użyj narzędzia Ołówek wzdłuż krawędzi linijki.'
+                        };
+                    }
+
+                    const hasA = points.some(p => p.label.toUpperCase() === 'A' && (Math.hypot(p.x - matchingSeg.x1, p.y - matchingSeg.y1) < 15 || Math.hypot(p.x - matchingSeg.x2, p.y - matchingSeg.y2) < 15));
+                    const hasB = points.some(p => p.label.toUpperCase() === 'B' && (Math.hypot(p.x - matchingSeg.x1, p.y - matchingSeg.y1) < 15 || Math.hypot(p.x - matchingSeg.x2, p.y - matchingSeg.y2) < 15));
+
+                    if (!hasA || !hasB) {
+                        return {
+                            ok: false,
+                            msg: 'Świetnie! Odcinek ma długość <strong>6,5 cm</strong>. Brakuje jeszcze tylko oznaczenia jego końców punktami <strong>A</strong> i <strong>B</strong> (narzędzie Punkt).'
+                        };
+                    }
+
+                    return {
+                        ok: true,
+                        msg: 'Brawo! Odcinek AB o długości 6,5 cm został narysowany i opisany wzorowo!'
+                    };
+                }
+            },
+            {
+                title: 'Zadanie 2: Prosta prostopadła przez punkt P',
+                description: 'Narysuj prostą <strong>prostopadłą</strong> do danej prostej <em>k</em>, przechodzącą przez punkt <strong>P</strong>. Oznacz kąt prosty.',
+                steps: [
+                    'Wybierz <strong>Rękę</strong>. Przyłóż jedną przyprostokątną <strong>ekierki</strong> dokładnie do prostej <em>k</em>.',
+                    'Przesuń ekierkę wzdłuż prostej <em>k</em> tak, aby druga przyprostokątna dotknęła punktu <strong>P</strong>.',
+                    'Wybierz narzędzie <strong>Prosta</strong> (lub Ołówek) i narysuj linię wzdłuż krawędzi ekierki przechodzącej przez P.',
+                    'Wybierz narzędzie <strong>Kąt 90°</strong> i kliknij miejsce przecięcia obu prostych.'
+                ],
+                setup: () => {
+                    state.elements = [
+                        { id: 'base-k', type: 'line', x1: 120, y1: 320, x2: 560, y2: 240, color: '#2563eb', thickness: 2.5, label: 'k', locked: true },
+                        { id: 'base-p', type: 'point', x: 320, y: 170, label: 'P', color: '#dc2626', locked: true }
+                    ];
+                    ruler.visible = false;
+                    setSquare.visible = true;
+                    setSquare.x = 160;
+                    setSquare.y = 430;
+                    setSquare.angle = 0;
+                    document.getElementById('toggleRulerBtn').classList.remove('active');
+                    document.getElementById('toggleSetSquareBtn').classList.add('active');
+                    setActiveInstrument('setsquare');
+                },
+                drawHint: () => {
+                    const baseK = state.elements.find(e => e.id === 'base-k');
+                    const ptP = state.elements.find(e => e.id === 'base-p');
+                    const proj = projectPointOnLine(ptP, { x: baseK.x1, y: baseK.y1 }, { x: baseK.x2, y: baseK.y2 });
+                    drawHintLine(ptP, proj.point, '90°');
+                },
+                verify: () => {
+                    const baseK = state.elements.find(e => e.id === 'base-k');
+                    const ptP = state.elements.find(e => e.id === 'base-p');
+                    const userLines = state.elements.filter(e => !e.locked && (e.type === 'line' || e.type === 'segment'));
+
+                    const angleK = Math.atan2(baseK.y2 - baseK.y1, baseK.x2 - baseK.x1);
+
+                    const validLine = userLines.find(l => {
+                        const angleL = Math.atan2(l.y2 - l.y1, l.x2 - l.x1);
+                        const perpCheck = Math.abs(Math.sin(angleK - angleL)) > 0.996; // tolerancja ~5°
+                        const distToP = projectPointOnLine(ptP, { x: l.x1, y: l.y1 }, { x: l.x2, y: l.y2 }).dist;
+                        return perpCheck && distToP < 12;
+                    });
+
+                    if (!validLine) {
+                        return {
+                            ok: false,
+                            msg: 'Jeszcze nie całkiem. Upewnij się, że jedna przyprostokątna ekierki idealnie przylega do prostej <em>k</em>, a druga dotyka punktu <strong>P</strong>, i narysuj wzdłuż niej prostą.'
+                        };
+                    }
+
+                    const hasRightAngle = state.elements.some(e => e.type === 'rightangle');
+                    if (!hasRightAngle) {
+                        return {
+                            ok: false,
+                            msg: 'Prosta prostopadła jest narysowana świetnie! Oznacz jeszcze <strong>kąt prosty</strong> (narzędzie „Kąt 90°”) w miejscu przecięcia prostych.'
+                        };
+                    }
+
+                    return {
+                        ok: true,
+                        msg: 'Doskonale! Prosta prostopadła przechodzi przez punkt P pod kątem prostym do prostej k!'
+                    };
+                }
+            },
+            {
+                title: 'Zadanie 3: Prosta równoległa przez punkt P',
+                description: 'Użyj <strong>ekierki i linijki</strong>, aby narysować prostą <strong>równoległą</strong> do prostej <em>m</em>, przechodzącą przez punkt <strong>P</strong>.',
+                steps: [
+                    'Przyłóż jedną krawędź <strong>ekierki</strong> dokładnie do prostej <em>m</em>.',
+                    'Dosuń <strong>linijkę</strong> do drugiej krawędzi ekierki, aż pojawi się zielony znaczek <strong>„Przyciągnięto”</strong>.',
+                    'Przesuń (ślizgaj) ekierkę wzdłuż nieruchomej linijki, aż jej krawędź dotknie punktu <strong>P</strong>.',
+                    'Wybierz narzędzie <strong>Prosta</strong> i narysuj linię wzdłuż krawędzi ekierki przez punkt P.'
+                ],
+                setup: () => {
+                    state.elements = [
+                        { id: 'base-m', type: 'line', x1: 140, y1: 340, x2: 580, y2: 340, color: '#2563eb', thickness: 2.5, label: 'm', locked: true },
+                        { id: 'base-p', type: 'point', x: 350, y: 200, label: 'P', color: '#dc2626', locked: true }
+                    ];
+                    ruler.visible = true;
+                    ruler.x = 120;
+                    ruler.y = 430;
+                    ruler.angle = 0;
+                    setSquare.visible = true;
+                    setSquare.x = 240;
+                    setSquare.y = 410;
+                    setSquare.angle = 0;
+                    document.getElementById('toggleRulerBtn').classList.add('active');
+                    document.getElementById('toggleSetSquareBtn').classList.add('active');
+                    setActiveInstrument('setsquare');
+                },
+                drawHint: () => {
+                    const ptP = state.elements.find(e => e.id === 'base-p');
+                    drawHintLine({ x: ptP.x - 160, y: ptP.y }, { x: ptP.x + 160, y: ptP.y }, 'prosta równoległa');
+                },
+                verify: () => {
+                    const baseM = state.elements.find(e => e.id === 'base-m');
+                    const ptP = state.elements.find(e => e.id === 'base-p');
+                    const userLines = state.elements.filter(e => !e.locked && (e.type === 'line' || e.type === 'segment'));
+                    const angleM = Math.atan2(baseM.y2 - baseM.y1, baseM.x2 - baseM.x1);
+
+                    const validLine = userLines.find(l => {
+                        const angleL = Math.atan2(l.y2 - l.y1, l.x2 - l.x1);
+                        const parallelCheck = Math.abs(Math.sin(angleM - angleL)) < 0.04; // tolerancja ~2.3°
+                        const distToP = projectPointOnLine(ptP, { x: l.x1, y: l.y1 }, { x: l.x2, y: l.y2 }).dist;
+                        return parallelCheck && distToP < 12;
+                    });
+
+                    if (!validLine) {
+                        return {
+                            ok: false,
+                            msg: 'Spróbuj ponownie: przyłóż ekierkę do prostej <em>m</em>, podeprzyj ją z boku linijką (aż zaskoczy magnes) i zjedź ekierką po linijce do punktu <strong>P</strong>.'
+                        };
+                    }
+
+                    return {
+                        ok: true,
+                        msg: 'Wspaniale! Narysowana prosta jest idealnie równoległa do prostej m i przechodzi przez punkt P!'
+                    };
+                }
+            },
+            {
+                title: 'Zadanie 4: Prostokąt o bokach 5 cm i 3 cm',
+                description: 'Narysuj za pomocą linijki i ekierki <strong>prostokąt</strong> o bokach długości <strong>5 cm</strong> oraz <strong>3 cm</strong>.',
+                steps: [
+                    'Narysuj pierwszy bok o długości <strong>5 cm</strong> (np. wzdłuż podziałki linijki lub ekierki).',
+                    'Przyłóż kąt prosty ekierki do końca tego boku i narysuj bok prostopadły o długości <strong>3 cm</strong>.',
+                    'Powtórz czynność dla pozostałych dwóch boków, domykając prostokąt.'
+                ],
+                setup: () => {
+                    state.elements = [];
+                    ruler.visible = true;
+                    ruler.x = 140;
+                    ruler.y = 430;
+                    ruler.angle = 0;
+                    setSquare.visible = true;
+                    setSquare.x = 200;
+                    setSquare.y = 360;
+                    setSquare.angle = 0;
+                    document.getElementById('toggleRulerBtn').classList.add('active');
+                    document.getElementById('toggleSetSquareBtn').classList.add('active');
+                    setActiveInstrument('setsquare');
+                },
+                drawHint: () => {
+                    drawHintLine({ x: 225, y: 200 }, { x: 475, y: 200 }, '5 cm');
+                    drawHintLine({ x: 475, y: 200 }, { x: 475, y: 350 }, '3 cm');
+                    drawHintLine({ x: 475, y: 350 }, { x: 225, y: 350 }, '5 cm');
+                    drawHintLine({ x: 225, y: 350 }, { x: 225, y: 200 }, '3 cm');
+                },
+                verify: () => {
+                    const segs = state.elements.filter(e => e.type === 'segment');
+                    const sides5 = segs.filter(s => Math.abs(Math.hypot(s.x2 - s.x1, s.y2 - s.y1) - 5 * PX_PER_CM) <= 5);
+                    const sides3 = segs.filter(s => Math.abs(Math.hypot(s.x2 - s.x1, s.y2 - s.y1) - 3 * PX_PER_CM) <= 5);
+
+                    if (sides5.length < 2 || sides3.length < 2) {
+                        return {
+                            ok: false,
+                            msg: `Prostokąt powinien składać się z <strong>dwóch odcinków po 5 cm</strong> i <strong>dwóch odcinków po 3 cm</strong>. Obecnie masz: ${sides5.length}×(5 cm) oraz ${sides3.length}×(3 cm).`
+                        };
+                    }
+
+                    // Sprawdź prostopadłość boków
+                    const a5 = Math.atan2(sides5[0].y2 - sides5[0].y1, sides5[0].x2 - sides5[0].x1);
+                    const a3 = Math.atan2(sides3[0].y2 - sides3[0].y1, sides3[0].x2 - sides3[0].x1);
+                    if (Math.abs(Math.sin(a5 - a3)) < 0.98) {
+                        return {
+                            ok: false,
+                            msg: 'Boki mają dobre długości (5 cm i 3 cm), ale nie tworzą <strong>kąta prostego</strong>! Użyj kąta 90° ekierki.'
+                        };
+                    }
+
+                    return {
+                        ok: true,
+                        msg: 'Gratulacje! Twój prostokąt o wymiarach 5 cm × 3 cm jest precyzyjnie skonstruowany!'
+                    };
+                }
+            }
+        ];
+
+        function drawHintLine(p1, p2, label) {
+            ctx.save();
+            ctx.strokeStyle = 'rgba(99, 102, 241, 0.55)';
+            ctx.fillStyle = 'rgba(79, 70, 229, 0.85)';
+            ctx.lineWidth = 3;
+            ctx.setLineDash([8, 6]);
+            ctx.beginPath();
+            ctx.moveTo(p1.x, p1.y);
+            ctx.lineTo(p2.x, p2.y);
+            ctx.stroke();
+
+            if (label) {
+                ctx.setLineDash([]);
+                ctx.font = 'bold 12px Inter, sans-serif';
+                ctx.fillText(label, (p1.x + p2.x) / 2 + 6, (p1.y + p2.y) / 2 - 8);
+            }
+            ctx.restore();
+        }
+
+        function setMode(mode) {
+            state.mode = mode;
+            const freeBtn = document.getElementById('modeFreeBtn');
+            const tasksBtn = document.getElementById('modeTasksBtn');
+            const panel = document.getElementById('tasksPanel');
+
+            if (mode === 'free') {
+                freeBtn.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-white text-blue-600 shadow-sm';
+                tasksBtn.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-600 hover:text-slate-900 flex items-center gap-1.5';
+                panel.classList.add('hidden');
+                panel.classList.remove('flex');
+                // Usuń blokady z elementów
+                state.elements.forEach(e => delete e.locked);
+                state.showVisualHint = false;
+            } else {
+                tasksBtn.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-white text-blue-600 shadow-sm flex items-center gap-1.5';
+                freeBtn.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-600 hover:text-slate-900';
+                panel.classList.remove('hidden');
+                panel.classList.add('flex');
+                loadTask(state.currentTaskIdx);
+            }
+            resizeCanvas();
+        }
+
+        function loadTask(idx) {
+            state.currentTaskIdx = idx;
+            state.showVisualHint = false;
+            document.getElementById('visualHintBtn').innerHTML = '<i data-lucide="eye" class="w-3.5 h-3.5"></i><span>Pokaż podpowiedź</span>';
+            document.getElementById('verificationResult').classList.add('hidden');
+
+            // Aktualizacja zakładek
+            document.querySelectorAll('.task-tab').forEach((tab, i) => {
+                if (i === idx) {
+                    tab.className = 'task-tab px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 text-white whitespace-nowrap';
+                } else {
+                    tab.className = 'task-tab px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-600 border border-slate-200 whitespace-nowrap';
+                }
+            });
+
+            const task = TASKS[idx];
+            document.getElementById('taskTitle').textContent = task.title;
+            document.getElementById('taskDescription').innerHTML = task.description;
+            document.getElementById('taskSteps').innerHTML = task.steps.map(s => `<li>${s}</li>`).join('');
+
+            task.setup();
+            state.history = [JSON.parse(JSON.stringify(state.elements))];
+            state.historyIndex = 0;
+            updateHistoryButtons();
+            updateAngleReadout();
+            lucide.createIcons();
+            render();
+        }
+
+        function resetCurrentTask() {
+            loadTask(state.currentTaskIdx);
+        }
+
+        function toggleVisualHint() {
+            state.showVisualHint = !state.showVisualHint;
+            const btn = document.getElementById('visualHintBtn');
+            btn.innerHTML = state.showVisualHint
+                ? '<i data-lucide="eye-off" class="w-3.5 h-3.5"></i><span>Ukryj podpowiedź</span>'
+                : '<i data-lucide="eye" class="w-3.5 h-3.5"></i><span>Pokaż podpowiedź</span>';
+            lucide.createIcons();
+            render();
+        }
+
+        function verifyTask() {
+            const task = TASKS[state.currentTaskIdx];
+            const res = task.verify();
+            const box = document.getElementById('verificationResult');
+            box.classList.remove('hidden', 'bg-emerald-50', 'border-emerald-200', 'text-emerald-800', 'bg-amber-50', 'border-amber-200', 'text-amber-800');
+
+            if (res.ok) {
+                box.classList.add('bg-emerald-50', 'border-emerald-200', 'text-emerald-800');
+                box.innerHTML = `<div class="flex items-start gap-2"><i data-lucide="party-popper" class="w-5 h-5 text-emerald-600 shrink-0 mt-0.5"></i><div><strong class="block mb-0.5">Zadanie zaliczone!</strong>${res.msg}</div></div>`;
+            } else {
+                box.classList.add('bg-amber-50', 'border-amber-200', 'text-amber-800');
+                box.innerHTML = `<div class="flex items-start gap-2"><i data-lucide="info" class="w-5 h-5 text-amber-600 shrink-0 mt-0.5"></i><div><strong class="block mb-0.5">Wskazówka:</strong>${res.msg}</div></div>`;
+            }
+            lucide.createIcons();
+        }
+
+        // ==========================================
+        // START APLIKACJI
+        // ==========================================
+        window.onload = function () {
+            resizeCanvas();
+            updateAngleReadout();
+            updateHistoryButtons();
+        };
+    </script>
+</body>
+</html>
