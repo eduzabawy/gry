@@ -1,0 +1,2043 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Scriptorium &amp; Harmonia — Chorał i Renesans</title>
+  <style>
+    /* =========================================================================
+       ZMIENNE I PALETA RENESANSOWEGO SKRYPTORIUM (MOBILE-FIRST)
+       ========================================================================= */
+    :root {
+      --bg-parchment: #FBF8F1;
+      --bg-card: #FFFDF9;
+      --bg-subtle: #F2ECE0;
+      --burgundy: #6E1E2B;
+      --burgundy-dark: #4E131D;
+      --burgundy-soft: rgba(110, 30, 43, 0.09);
+      --gold: #B68932;
+      --gold-light: rgba(182, 137, 50, 0.16);
+      --ink: #1F1B18;
+      --ink-muted: #5C534A;
+      --border: #DFD5C3;
+      --ok-bg: #EAF5EE;
+      --ok-border: #2D7A4B;
+      --ok-text: #1C5432;
+      --bad-bg: #FBEAE8;
+      --bad-border: #A82820;
+      --bad-text: #7A1914;
+      --radius-lg: 18px;
+      --radius-md: 12px;
+      --radius-sm: 9px;
+      --shadow-card: 0 6px 22px rgba(31, 27, 24, 0.07);
+      --shadow-btn: 0 2px 8px rgba(110, 30, 43, 0.16);
+      --tap-min: 48px;
+    }
+
+    /* Reset i pełna ochrona przed poziomym przewijaniem */
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      max-width: 100vw;
+      overflow-x: hidden;
+      background-color: var(--bg-parchment);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, "Helvetica Neue", Arial, sans-serif;
+      font-size: 16px;
+      line-height: 1.52;
+      -webkit-tap-highlight-color: rgba(182, 137, 50, 0.22);
+    }
+
+    /* Subtelna faktura pergaminu w tle */
+    body {
+      background-image:
+        radial-gradient(circle at 12% 8%, rgba(182, 137, 50, 0.07) 0%, transparent 45%),
+        radial-gradient(circle at 88% 18%, rgba(110, 30, 43, 0.05) 0%, transparent 42%);
+      padding-bottom: 88px; /* miejsce na dolny pasek nawigacji kciukiem */
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 680px;
+      margin: 0 auto;
+      padding: 14px 14px 24px;
+    }
+
+    /* =========================================================================
+       NAGŁÓWEK DYDAKTYCZNY I PANEL AUDIO WEB AUDIO API
+       ========================================================================= */
+    .top-header {
+      background: linear-gradient(145deg, var(--bg-card) 0%, var(--bg-subtle) 100%);
+      border: 1px solid var(--border);
+      border-top: 4px solid var(--burgundy);
+      border-radius: var(--radius-lg);
+      padding: 14px 16px;
+      box-shadow: var(--shadow-card);
+      margin-bottom: 12px;
+    }
+
+    .top-header__eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--burgundy);
+      margin-bottom: 4px;
+    }
+
+    .top-header__title {
+      margin: 0 0 6px;
+      font-size: 1.32rem;
+      line-height: 1.25;
+      color: var(--ink);
+      font-weight: 800;
+    }
+
+    .top-header__subtitle {
+      margin: 0;
+      font-size: 0.92rem;
+      color: var(--ink-muted);
+    }
+
+    /* Laboratorium odsłuchowe Web Audio API */
+    .audio-lab {
+      background: var(--bg-card);
+      border: 1px solid var(--gold);
+      border-radius: var(--radius-lg);
+      padding: 13px 14px;
+      margin-bottom: 14px;
+      box-shadow: 0 4px 14px rgba(182, 137, 50, 0.1);
+    }
+
+    .audio-lab__top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .audio-lab__title {
+      margin: 0;
+      font-size: 0.96rem;
+      font-weight: 800;
+      color: var(--burgundy);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .audio-lab__badge {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--burgundy-dark);
+      background: var(--gold-light);
+      border: 1px solid rgba(182, 137, 50, 0.45);
+      padding: 2px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .audio-lab__note {
+      margin: 0 0 10px;
+      font-size: 0.82rem;
+      color: var(--ink-muted);
+      line-height: 1.4;
+    }
+
+    .audio-buttons-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+    }
+
+    @media (min-width: 520px) {
+      .audio-buttons-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+
+    .synth-btn {
+      min-height: var(--tap-min);
+      width: 100%;
+      padding: 9px 11px;
+      border-radius: var(--radius-md);
+      border: 1.5px solid var(--burgundy);
+      background: var(--bg-card);
+      color: var(--burgundy);
+      font-size: 0.88rem;
+      font-weight: 700;
+      text-align: left;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      cursor: pointer;
+      transition: transform 0.12s ease, background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .synth-btn:active {
+      transform: scale(0.985);
+    }
+
+    .synth-btn.is-playing {
+      background: var(--burgundy);
+      color: #FFFDF9;
+      border-color: var(--burgundy-dark);
+      box-shadow: var(--shadow-btn);
+    }
+
+    .synth-btn__sub {
+      display: block;
+      font-size: 0.75rem;
+      font-weight: 500;
+      opacity: 0.85;
+      margin-top: 1px;
+    }
+
+    .audio-status-bar {
+      margin-top: 9px;
+      padding: 8px 11px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-subtle);
+      border-left: 3px solid var(--gold);
+      font-size: 0.84rem;
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .stop-audio-btn {
+      min-height: 36px;
+      padding: 4px 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--ink);
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    /* =========================================================================
+       DOLNY PASEK NAWIGACJI TRYBÓW (WYGODNY KCIUKIEM NA SMARTFONIE)
+       ========================================================================= */
+    .bottom-nav {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 40;
+      background: rgba(255, 253, 249, 0.97);
+      backdrop-filter: blur(8px);
+      border-top: 1.5px solid var(--border);
+      box-shadow: 0 -4px 18px rgba(31, 27, 24, 0.08);
+      padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px));
+    }
+
+    .bottom-nav__inner {
+      max-width: 680px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .nav-tab {
+      min-height: 52px;
+      border: 1.5px solid transparent;
+      border-radius: var(--radius-md);
+      background: transparent;
+      color: var(--ink-muted);
+      font-size: 0.78rem;
+      font-weight: 700;
+      line-height: 1.2;
+      padding: 6px 4px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      cursor: pointer;
+      transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .nav-tab__icon {
+      font-size: 1.15rem;
+      line-height: 1;
+    }
+
+    .nav-tab.is-active {
+      background: var(--burgundy);
+      color: #FFFDF9;
+      border-color: var(--burgundy-dark);
+      box-shadow: var(--shadow-btn);
+    }
+
+    /* Sekcje trybów */
+    .mode-section {
+      display: none;
+    }
+
+    .mode-section.is-active {
+      display: block;
+      animation: fadeIn 0.2s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* =========================================================================
+       TRYB 1: FISZKI I ODSŁUCH
+       ========================================================================= */
+    .deck-filter-wrap {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      margin-bottom: 10px;
+      scrollbar-width: thin;
+    }
+
+    .deck-pill {
+      min-height: 44px;
+      padding: 8px 13px;
+      border-radius: 999px;
+      border: 1.5px solid var(--border);
+      background: var(--bg-card);
+      color: var(--ink);
+      font-size: 0.84rem;
+      font-weight: 700;
+      white-space: nowrap;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .deck-pill.is-active {
+      background: var(--gold-light);
+      border-color: var(--gold);
+      color: var(--burgundy-dark);
+    }
+
+    .progress-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 11px 14px;
+      margin-bottom: 12px;
+    }
+
+    .progress-card__meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.86rem;
+      font-weight: 700;
+      margin-bottom: 7px;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 10px;
+      background: var(--bg-subtle);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--gold) 0%, var(--burgundy) 100%);
+      transition: width 0.28s ease;
+    }
+
+    .flashcard {
+      background: var(--bg-card);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 18px 16px;
+      box-shadow: var(--shadow-card);
+      margin-bottom: 12px;
+    }
+
+    .flashcard__top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+
+    .flashcard__topic {
+      font-size: 0.78rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--burgundy);
+      background: var(--burgundy-soft);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .flashcard__status {
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--bg-subtle);
+      color: var(--ink-muted);
+    }
+
+    .flashcard__status.is-known {
+      background: var(--ok-bg);
+      color: var(--ok-text);
+      border: 1px solid var(--ok-border);
+    }
+
+    .flashcard__status.is-repeat {
+      background: var(--bad-bg);
+      color: var(--bad-text);
+      border: 1px solid var(--bad-border);
+    }
+
+    .flashcard__question {
+      margin: 0 0 14px;
+      font-size: 1.15rem;
+      font-weight: 800;
+      line-height: 1.35;
+      color: var(--ink);
+    }
+
+    .flip-btn {
+      min-height: var(--tap-min);
+      width: 100%;
+      padding: 11px 16px;
+      border-radius: var(--radius-md);
+      border: 1.5px solid var(--gold);
+      background: var(--gold-light);
+      color: var(--ink);
+      font-size: 0.96rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: background-color 0.15s ease;
+    }
+
+    .flip-btn:active {
+      transform: scale(0.99);
+    }
+
+    .flashcard__answer {
+      display: none;
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1.5px dashed var(--border);
+    }
+
+    .flashcard__answer.is-visible {
+      display: block;
+      animation: fadeIn 0.2s ease;
+    }
+
+    .flashcard__answer p {
+      margin: 0 0 10px;
+      font-size: 0.97rem;
+    }
+
+    .flashcard__answer ul {
+      margin: 0 0 10px;
+      padding-left: 20px;
+    }
+
+    .flashcard__answer li {
+      margin-bottom: 5px;
+      font-size: 0.94rem;
+    }
+
+    .inline-synth-row {
+      margin-top: 10px;
+    }
+
+    .rating-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .rate-btn {
+      min-height: var(--tap-min);
+      padding: 10px 12px;
+      border-radius: var(--radius-md);
+      font-size: 0.94rem;
+      font-weight: 800;
+      cursor: pointer;
+      border: 1.5px solid transparent;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .rate-btn--repeat {
+      background: var(--bad-bg);
+      color: var(--bad-text);
+      border-color: var(--bad-border);
+    }
+
+    .rate-btn--know {
+      background: var(--ok-bg);
+      color: var(--ok-text);
+      border-color: var(--ok-border);
+    }
+
+    .nav-card-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .secondary-btn {
+      min-height: var(--tap-min);
+      padding: 10px 12px;
+      border-radius: var(--radius-md);
+      border: 1.5px solid var(--border);
+      background: var(--bg-card);
+      color: var(--ink);
+      font-size: 0.92rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .reset-link-btn {
+      margin-top: 10px;
+      width: 100%;
+      min-height: 44px;
+      border: 1px dashed var(--border);
+      border-radius: var(--radius-md);
+      background: transparent;
+      color: var(--ink-muted);
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* =========================================================================
+       TRYB 2: TRENING DO KARTKÓWKI (QUIZ)
+       ========================================================================= */
+    .quiz-hud {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .quiz-stat {
+      font-size: 0.9rem;
+      font-weight: 800;
+      color: var(--ink);
+    }
+
+    .quiz-stat span {
+      color: var(--burgundy);
+    }
+
+    .quiz-card {
+      background: var(--bg-card);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      box-shadow: var(--shadow-card);
+      margin-bottom: 12px;
+    }
+
+    .quiz-card__meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+
+    .quiz-type-tag {
+      font-size: 0.76rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--burgundy-dark);
+      background: var(--gold-light);
+      padding: 3px 9px;
+      border-radius: 999px;
+    }
+
+    .quiz-question {
+      margin: 0 0 14px;
+      font-size: 1.08rem;
+      font-weight: 800;
+      line-height: 1.38;
+    }
+
+    .quiz-options {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .quiz-option-btn {
+      min-height: var(--tap-min);
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: var(--radius-md);
+      border: 1.5px solid var(--border);
+      background: var(--bg-parchment);
+      color: var(--ink);
+      font-size: 0.95rem;
+      font-weight: 600;
+      text-align: left;
+      line-height: 1.38;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .quiz-option-btn:active:not(:disabled) {
+      transform: scale(0.99);
+    }
+
+    .quiz-option-btn.is-correct {
+      background: var(--ok-bg);
+      border-color: var(--ok-border);
+      color: var(--ok-text);
+      font-weight: 800;
+    }
+
+    .quiz-option-btn.is-wrong {
+      background: var(--bad-bg);
+      border-color: var(--bad-border);
+      color: var(--bad-text);
+      font-weight: 700;
+    }
+
+    .quiz-feedback {
+      display: none;
+      margin-top: 14px;
+      padding: 13px 14px;
+      border-radius: var(--radius-md);
+      font-size: 0.92rem;
+      line-height: 1.48;
+    }
+
+    .quiz-feedback.is-visible {
+      display: block;
+      animation: fadeIn 0.2s ease;
+    }
+
+    .quiz-feedback--ok {
+      background: var(--ok-bg);
+      border: 1.5px solid var(--ok-border);
+      color: var(--ok-text);
+    }
+
+    .quiz-feedback--bad {
+      background: var(--bad-bg);
+      border: 1.5px solid var(--bad-border);
+      color: var(--bad-text);
+    }
+
+    .primary-btn {
+      min-height: var(--tap-min);
+      width: 100%;
+      padding: 11px 16px;
+      border-radius: var(--radius-md);
+      border: 1.5px solid var(--burgundy-dark);
+      background: var(--burgundy);
+      color: #FFFDF9;
+      font-size: 0.98rem;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: var(--shadow-btn);
+    }
+
+    .primary-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    .quiz-summary {
+      background: var(--bg-card);
+      border: 1.5px solid var(--gold);
+      border-radius: var(--radius-lg);
+      padding: 18px 16px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .quiz-summary__score {
+      font-size: 1.45rem;
+      font-weight: 900;
+      color: var(--burgundy);
+      margin: 4px 0 8px;
+    }
+
+    .quiz-summary__actions {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      margin-top: 14px;
+    }
+
+    /* =========================================================================
+       TRYB 3: SZYBKA ŚCIĄGA (SKANER POJĘĆ)
+       ========================================================================= */
+    .search-box {
+      position: relative;
+      margin-bottom: 12px;
+    }
+
+    .search-input {
+      width: 100%;
+      min-height: var(--tap-min);
+      padding: 11px 14px;
+      border-radius: var(--radius-md);
+      border: 1.5px solid var(--border);
+      background: var(--bg-card);
+      color: var(--ink);
+      font-size: 0.96rem;
+    }
+
+    .search-input:focus {
+      outline: none;
+      border-color: var(--burgundy);
+    }
+
+    .cheat-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .cheat-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--gold);
+      border-radius: var(--radius-md);
+      padding: 13px 14px;
+      box-shadow: 0 3px 10px rgba(31, 27, 24, 0.04);
+    }
+
+    .cheat-card__head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 5px;
+      flex-wrap: wrap;
+    }
+
+    .cheat-card__term {
+      margin: 0;
+      font-size: 1.03rem;
+      font-weight: 800;
+      color: var(--burgundy);
+    }
+
+    .cheat-card__cat {
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--ink-muted);
+      background: var(--bg-subtle);
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    .cheat-card__def {
+      margin: 0;
+      font-size: 0.92rem;
+      color: var(--ink);
+      line-height: 1.46;
+    }
+
+    .empty-notice {
+      text-align: center;
+      padding: 20px 14px;
+      background: var(--bg-card);
+      border: 1px dashed var(--border);
+      border-radius: var(--radius-md);
+      color: var(--ink-muted);
+      font-size: 0.92rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Nagłówek dydaktyka muzyki -->
+    <header class="top-header">
+      <div class="top-header__eyebrow">✦ Dydaktyka muzyki • Powtórka do kartkówki</div>
+      <h1 class="top-header__title">Chorał gregoriański i muzyka renesansu</h1>
+      <p class="top-header__subtitle">
+        Materiał opracowany ściśle na podstawie Twoich źródeł (ok. 1450–1600 oraz fundament chorałowy). Ucz się wygodnie jednym kciukiem.
+      </p>
+    </header>
+
+    <!-- Wbudowane laboratorium dźwiękowe Web Audio API -->
+    <section class="audio-lab" aria-label="Syntezator dydaktyczny Web Audio API">
+      <div class="audio-lab__top">
+        <h2 class="audio-lab__title">🎼 Warsztat brzmieniowy (Web Audio)</h2>
+        <span class="audio-lab__badge">Synteza dydaktyczna</span>
+      </div>
+      <p class="audio-lab__note">
+        <strong>Uwaga dydaktyczna:</strong> To synteza dźwiękowa w przeglądarce (Web Audio API), a nie nagranie archiwalne ani historyczne — służy do poczucia różnicy między monodią, polifonią a akordyką.
+      </p>
+      <div class="audio-buttons-grid">
+        <button type="button" class="synth-btn" id="btnSynthMonody" data-synth="monody">
+          <span>
+            Monodia / modus
+            <span class="synth-btn__sub">1 głos • ruch sekundowy</span>
+          </span>
+          <span aria-hidden="true">▶</span>
+        </button>
+
+        <button type="button" class="synth-btn" id="btnSynthPolyphony" data-synth="polyphony">
+          <span>
+            Polifonia 4 głosów
+            <span class="synth-btn__sub">Cantus, Altus, Tenor, Basus</span>
+          </span>
+          <span aria-hidden="true">▶</span>
+        </button>
+
+        <button type="button" class="synth-btn" id="btnSynthPalestrina" data-synth="palestrina">
+          <span>
+            Akordy palestrinowskie
+            <span class="synth-btn__sub">Trójdźwięki na opadającym basie</span>
+          </span>
+          <span aria-hidden="true">▶</span>
+        </button>
+      </div>
+      <div class="audio-status-bar" role="status" aria-live="polite">
+        <span id="audioStatusText">Gotowe do odsłuchu — wybierz przykład brzmieniowy.</span>
+        <button type="button" class="stop-audio-btn" id="btnStopAudio">Stop</button>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         TRYB 1: FISZKI I ODSŁUCH
+         ===================================================================== -->
+    <section id="mode-flashcards" class="mode-section is-active" aria-label="Fiszki i odsłuch">
+      <div class="deck-filter-wrap" role="tablist" aria-label="Wybór działu fiszek">
+        <button type="button" class="deck-pill is-active" data-deck="all">Wszystkie (16)</button>
+        <button type="button" class="deck-pill" data-deck="choral">Chorał (4)</button>
+        <button type="button" class="deck-pill" data-deck="renaissance">Renesans: cechy i formy (5)</button>
+        <button type="button" class="deck-pill" data-deck="masters">Mistrzowie i Polska (5)</button>
+        <button type="button" class="deck-pill" data-deck="execution">Współczesne wykonanie (2)</button>
+      </div>
+
+      <div class="progress-card">
+        <div class="progress-card__meta">
+          <span id="deckCounterText">Karta 1 z 16</span>
+          <span id="knownCounterText">Umiem: 0 / 16</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="flashcardProgressBar"></div>
+        </div>
+      </div>
+
+      <article class="flashcard" id="flashcardBox">
+        <div class="flashcard__top">
+          <span class="flashcard__topic" id="fcTopic">Chorał</span>
+          <span class="flashcard__status" id="fcStatus">Do przejrzenia</span>
+        </div>
+        <h2 class="flashcard__question" id="fcQuestion">Ładowanie fiszki...</h2>
+
+        <button type="button" class="flip-btn" id="btnFlipCard" aria-expanded="false">
+          <span id="flipBtnLabel">Pokaż odpowiedź</span>
+        </button>
+
+        <div class="flashcard__answer" id="fcAnswer">
+          <div id="fcAnswerBody"></div>
+          <div class="inline-synth-row" id="fcInlineSynth"></div>
+        </div>
+      </article>
+
+      <div class="rating-actions">
+        <button type="button" class="rate-btn rate-btn--repeat" id="btnMarkRepeat">
+          ↺ Powtórz
+        </button>
+        <button type="button" class="rate-btn rate-btn--know" id="btnMarkKnown">
+          ✓ Umiem
+        </button>
+      </div>
+
+      <div class="nav-card-row">
+        <button type="button" class="secondary-btn" id="btnPrevCard">← Poprzednia</button>
+        <button type="button" class="secondary-btn" id="btnNextCard">Następna →</button>
+      </div>
+
+      <button type="button" class="reset-link-btn" id="btnResetFlashcards">
+        Wyzeruj oznaczenia „Umiem / Powtórz”
+      </button>
+    </section>
+
+    <!-- =====================================================================
+         TRYB 2: TRENING DO KARTKÓWKI (QUIZ)
+         ===================================================================== -->
+    <section id="mode-quiz" class="mode-section" aria-label="Trening do kartkówki">
+      <div class="quiz-hud">
+        <div class="quiz-stat">Pytanie: <span id="quizProgressLabel">1 / 12</span></div>
+        <div class="quiz-stat">Punkty: <span id="quizScoreLabel">0</span></div>
+        <div class="quiz-stat">Błędy do powtórki: <span id="quizWrongCountLabel">0</span></div>
+      </div>
+
+      <div id="quizActiveContainer">
+        <article class="quiz-card">
+          <div class="quiz-card__meta">
+            <span class="quiz-type-tag" id="quizTypeTag">Wielokrotny wybór</span>
+            <span class="flashcard__status" id="quizTopicTag">Dział</span>
+          </div>
+          <h2 class="quiz-question" id="quizQuestionText">Ładowanie pytania...</h2>
+          <div class="quiz-options" id="quizOptionsList"></div>
+          <div class="quiz-feedback" id="quizFeedbackBox" role="status" aria-live="polite"></div>
+        </article>
+
+        <button type="button" class="primary-btn" id="btnNextQuizQuestion" disabled>
+          Następne pytanie →
+        </button>
+      </div>
+
+      <div id="quizSummaryContainer" class="quiz-summary" style="display: none;"></div>
+    </section>
+
+    <!-- =====================================================================
+         TRYB 3: SZYBKA ŚCIĄGA (SKANER POJĘĆ)
+         ===================================================================== -->
+    <section id="mode-cheatsheet" class="mode-section" aria-label="Szybka ściąga pojęć">
+      <div class="search-box">
+        <input
+          type="search"
+          id="cheatSearchInput"
+          class="search-input"
+          placeholder="Szukaj pojęcia, twórcy, daty lub cechy..."
+          aria-label="Szukaj pojęcia w ściągawce"
+        />
+      </div>
+      <div class="cheat-grid" id="cheatSheetList"></div>
+    </section>
+  </div>
+
+  <!-- Dolny pasek przełączania trybów -->
+  <nav class="bottom-nav" aria-label="Tryby nauki">
+    <div class="bottom-nav__inner">
+      <button type="button" class="nav-tab is-active" data-mode="flashcards">
+        <span class="nav-tab__icon" aria-hidden="true">🃏</span>
+        <span>Fiszki i odsłuch</span>
+      </button>
+      <button type="button" class="nav-tab" data-mode="quiz">
+        <span class="nav-tab__icon" aria-hidden="true">✍️</span>
+        <span>Trening do kartkówki</span>
+      </button>
+      <button type="button" class="nav-tab" data-mode="cheatsheet">
+        <span class="nav-tab__icon" aria-hidden="true">📜</span>
+        <span>Szybka ściąga</span>
+      </button>
+    </div>
+  </nav>
+
+  <script>
+    (function () {
+      "use strict";
+
+      /* =====================================================================
+         1. BAZA WIEDZY WYŁĄCZNIE ZE ŹRÓDEŁ UŻYTKOWNIKA
+         ===================================================================== */
+      const FLASHCARDS = [
+        // --- CHORAŁ GREGORIAŃSKI ---
+        {
+          id: "fc-1",
+          deck: "choral",
+          topic: "Chorał",
+          question: "Czym jest chorał gregoriański i jakie są jego główne cechy?",
+          answerHtml: `
+            <p>To tradycyjny śpiew liturgiczny Kościoła łacińskiego (fundament średniowiecznej muzyki religijnej):</p>
+            <ul>
+              <li><strong>Język i teksty:</strong> po łacinie, głównie z Biblii (psalmy, Ewangelie i inne księgi).</li>
+              <li><strong>Faktura i obsada:</strong> jednogłosowy (monodia) i bez akompaniamentu (<em>a cappella</em>).</li>
+              <li><strong>Rytm:</strong> swobodny — bez regularnego metrum, podąża za naturalnym rytmem słów.</li>
+              <li><strong>Skale i funkcja:</strong> oparty na 8 modusach (nie na skalach durowych i molowych); melodia służy tekstowi i pomaga w modlitwie.</li>
+              <li><strong>Wykonawcy i ranga:</strong> śpiewają mnisi, mniszki oraz chóry świeckie; Sobór Watykański II uznał go za „własny śpiew liturgii rzymskiej” na „pierwszym miejscu”.</li>
+            </ul>
+          `,
+          synth: "monody",
+          synthLabel: "Posłuchaj przykładu monodii / modusu (syntezator)"
+        },
+        {
+          id: "fc-2",
+          deck: "choral",
+          topic: "Chorał",
+          question: "Skąd pochodzi nazwa chorału gregoriańskiego i kiedy ukształtował się jego repertuar?",
+          answerHtml: `
+            <p>Nazwa nawiązuje do papieża <strong>św. Grzegorza Wielkiego</strong> (590–604), któremu tradycja przypisuje uporządkowanie śpiewu Kościoła.</p>
+            <p>W rzeczywistości repertuar ukształtował się później, w <strong>VIII–IX wieku</strong>, w państwie karolińskim (Pepin Krótki, Karol Wielki) ze spotkania śpiewu rzymskiego i galijskiego.</p>
+          `,
+          synth: null
+        },
+        {
+          id: "fc-3",
+          deck: "choral",
+          topic: "Chorał",
+          question: "Jak zapisywano chorał gregoriański od IX wieku i jaką rolę odegrał Guido d'Arezzo?",
+          answerHtml: `
+            <ul>
+              <li><strong>Od IX w. — neumy:</strong> niewielkie znaki umieszczane nad tekstem, wskazujące kierunek prowadzenia głosu, ale bez dokładnej wysokości dźwięków.</li>
+              <li><strong>W XI w. — Guido d'Arezzo:</strong> wynalazł liniaturę umożliwiającą zapis wysokości dźwięków; do dziś chorał zapisuje się na <strong>czterech liniach</strong>, używając <strong>kwadratowych nut</strong>.</li>
+            </ul>
+          `,
+          synth: null
+        },
+        {
+          id: "fc-4",
+          deck: "choral",
+          topic: "Chorał",
+          question: "Co łączy dawne śpiewy ze średniowieczną tradycją liturgiczną w świetle źródeł?",
+          answerHtml: `
+            <p>Źródła wskazują na znaczenie tradycji hebrajskiej / synagogalnej (m.in. Psałterz — zbiór 150 psalmów oraz śpiew responsorialny i antyfonalny) oraz na to, że z czasem do chorału wprowadzano kolejne głosy (rozwój wielogłosowości, np. organum).</p>
+          `,
+          synth: "monody",
+          synthLabel: "Posłuchaj linii jednogłosowej (syntezator)"
+        },
+
+        // --- RENESANS: CECHY I FORMY ---
+        {
+          id: "fc-5",
+          deck: "renaissance",
+          topic: "Renesans: cechy i formy",
+          question: "Jakie są ramy czasowe renesansu i do czego epoka ta nawiązywała?",
+          answerHtml: `
+            <p>Renesans (czyli <strong>odrodzenie</strong>) przypada orientacyjnie na lata <strong>ok. 1450–1600</strong> (w źródłach pojawia się też m.in. rok 1600 wiązany z narodzinami opery dla baroku).</p>
+            <p>Epoka odznaczała się zainteresowaniem antykiem, starożytnym ideałem piękna, człowiekiem oraz harmonią ze światem.</p>
+          `,
+          synth: null
+        },
+        {
+          id: "fc-6",
+          deck: "renaissance",
+          topic: "Renesans: cechy i formy",
+          question: "Jak funkcjonowała muzyka dworska i ilustracyjna w renesansie?",
+          answerHtml: `
+            <ul>
+              <li><strong>Mecenat:</strong> głównymi mecenasami byli książęta i arystokraci, wykorzystujący muzykę użytkowo na dworach podczas zabaw, śpiewów i balów.</li>
+              <li><strong>Muzyka ilustracyjna:</strong> twórcy pisali utwory naśladujące odgłosy natury (np. echo, śpiew ptaków, odgłosy bitwy).</li>
+              <li><strong>Języki i rytm:</strong> teksty pisano po łacinie oraz w językach narodowych; melodie miały często charakter ludowy i taneczny rytm.</li>
+            </ul>
+          `,
+          synth: null
+        },
+        {
+          id: "fc-7",
+          deck: "renaissance",
+          topic: "Renesans: cechy i formy",
+          question: "Jakie gatunki i formy wokalne oraz instrumentalne dominowały w renesansie?",
+          answerHtml: `
+            <ul>
+              <li><strong>Formy i gatunki wokalne:</strong> msza, motet, madrygał (świecka pieśń polifoniczna), chanson oraz pieśni o tematyce religijnej, historycznej, miłosnej, mitologicznej i sielskiej.</li>
+              <li><strong>Muzyka instrumentalna i taneczna:</strong> rozwijały się tańce i utwory instrumentalne (np. na lutnię i organy).</li>
+            </ul>
+          `,
+          synth: "polyphony",
+          synthLabel: "Posłuchaj 4 głosów polifonicznych (syntezator)"
+        },
+        {
+          id: "fc-8",
+          deck: "renaissance",
+          topic: "Renesans: cechy i formy",
+          question: "Jakie cechy melodyki, obsady i faktury wyróżniają muzykę renesansową?",
+          answerHtml: `
+            <ul>
+              <li><strong>Melodyka:</strong> bardziej wokalna, poruszająca się głównie ruchem sekundowym.</li>
+              <li><strong>Czterogłos:</strong> I. <em>Cantus</em>, II. <em>Altus</em>, III. <em>Tenor</em>, IV. <em>Basus</em>.</li>
+              <li><strong>Obsada i faktura:</strong> dominacja czysto wokalnej obsady <em>a cappella</em> oraz <strong>polifonia linearna</strong> (wszystkie głosy prowadzone jednocześnie w sposób samodzielny i równoważny).</li>
+              <li><strong>Kontrapunkt:</strong> unikanie dysonansów na mocnych częściach taktu.</li>
+            </ul>
+          `,
+          synth: "polyphony",
+          synthLabel: "Posłuchaj wejść 4 głosów (syntezator)"
+        },
+        {
+          id: "fc-9",
+          deck: "renaissance",
+          topic: "Renesans: cechy i formy",
+          question: "Jakie techniki i przemiany harmoniczne pojawiły się w renesansie oraz czym jest lutnia i Tabulatura Jana z Lublina?",
+          answerHtml: `
+            <ul>
+              <li><strong>Techniki i harmonia:</strong> skale modalne, technika <em>fauxbourdon</em>, chromatyka prowadząca do systemu dur-moll oraz zwiększenie akordyki.</li>
+              <li><strong>Lutnia:</strong> instrument strunowy szarpany, z pudłem rezonansowym w kształcie gruszki i kilkunastoma strunami.</li>
+              <li><strong>Tabulatura Jana z Lublina:</strong> rękopis zawierający ponad 230 utworów, dwie rozprawy teoretyczne i ponad 250 przykładów dydaktycznych.</li>
+            </ul>
+          `,
+          synth: null
+        },
+
+        // --- MISTRZOWIE I POLSKA ---
+        {
+          id: "fc-10",
+          deck: "masters",
+          topic: "Mistrzowie i Polska",
+          question: "Kim był Giovanni Pierluigi da Palestrina i na czym polegają „akordy palestrinowskie”?",
+          answerHtml: `
+            <p>Włoski kompozytor (ur. 1525), działający głównie w Rzymie — m.in. dyrygent chóru przy Kaplicy Sykstyńskiej i Bazylice Św. Piotra. Tworzył muzykę religijną w oparciu o diatoniczny kontrapunkt.</p>
+            <ul>
+              <li><strong>„Akordy palestrinowskie”:</strong> trójdźwięki zbudowane na diatonicznie opadającym basie, wywołujące wrażenie powagi i majestatu.</li>
+              <li><strong>Dzieła:</strong> ok. 100 mszy na chór <em>a cappella</em>; najsłynniejsza to <em>Missa papae Marcelli</em>.</li>
+            </ul>
+          `,
+          synth: "palestrina",
+          synthLabel: "Posłuchaj akordów na opadającym basie (syntezator)"
+        },
+        {
+          id: "fc-11",
+          deck: "masters",
+          topic: "Mistrzowie i Polska",
+          question: "Jakich innych wybitnych kompozytorów renesansu wymieniają źródła?",
+          answerHtml: `
+            <p>Wśród głównych mistrzów renesansu źródła wymieniają m.in. twórców takich jak: <strong>Orlando di Lasso</strong>, <strong>Josquin des Prez</strong> oraz <strong>Nicolas Gombert</strong>.</p>
+          `,
+          synth: null
+        },
+        {
+          id: "fc-12",
+          deck: "masters",
+          topic: "Mistrzowie i Polska",
+          question: "Dlaczego I połowa XVI wieku nazywana jest „złotym wiekiem muzyki polskiej”?",
+          answerHtml: `
+            <p>Rozkwit przypadał na czasy panowania <strong>Zygmunta I Starego</strong> i <strong>Zygmunta II Augusta</strong>, kiedy muzyka polska stała na wysokim poziomie i nadążała za europejskimi trendami.</p>
+          `,
+          synth: null
+        },
+        {
+          id: "fc-13",
+          deck: "masters",
+          topic: "Mistrzowie i Polska",
+          question: "Co warto zapamiętać o Kapeli Rorantystów i kontaktach z drukiem w Norymberdze?",
+          answerHtml: `
+            <ul>
+              <li><strong>Kapela Rorantystów (1543):</strong> ufundowana na Wawelu przez Zygmunta I Starego na wzór Kapeli Sykstyńskiej; jej pierwszym przełożonym był <strong>Mikołaj z Poznania</strong>.</li>
+              <li><strong>Kontakty z muzyką niemiecką:</strong> w Norymberdze drukarnia <strong>Montanus &amp; Neuber</strong> w 1554 i 1563 roku wydawała/reklamowała motety <strong>Wacława z Szamotuł</strong>.</li>
+            </ul>
+          `,
+          synth: null
+        },
+        {
+          id: "fc-14",
+          deck: "masters",
+          topic: "Mistrzowie i Polska",
+          question: "Jakich polskich twórców renesansowych wymieniają materiały źródłowe?",
+          answerHtml: `
+            <p>W źródłach pojawiają się nazwiska polskich kompozytorów renesansowych: <strong>Mikołaj Gomółka</strong>, <strong>Mikołaj z Krakowa</strong>, <strong>Wacław z Szamotuł</strong> oraz <strong>Marcin Leopolita</strong> (a wśród ważnych postaci z historii muzyki polskiej w źródłach wymieniany jest też m.in. Mikołaj z Poznania).</p>
+          `,
+          synth: null
+        },
+
+        // --- WSPÓŁCZESNE WYKONAWSTWO ---
+        {
+          id: "fc-15",
+          deck: "execution",
+          topic: "Współczesne wykonanie",
+          question: "Do czego dąży współczesne wykonawstwo muzyki renesansowej i jak duże są zespoły a cappella?",
+          answerHtml: `
+            <p>Współczesne wykonawstwo dąży do jak najwierniejszego odtwarzania dawnych sposobów gry i śpiewu.</p>
+            <p>Zespoły śpiewające <em>a cappella</em> są <strong>niewielkie (kilkunastoosobowe)</strong>.</p>
+          `,
+          synth: "polyphony",
+          synthLabel: "Posłuchaj wielogłosowej faktury (syntezator)"
+        },
+        {
+          id: "fc-16",
+          deck: "execution",
+          topic: "Współczesne wykonanie",
+          question: "Kto wykonuje partie sopranu i altu w muzyce religijnej oraz jakich instrumentów się używa?",
+          answerHtml: `
+            <ul>
+              <li><strong>Głosy sopranowe i altowe:</strong> w muzyce religijnej wykonują je <strong>chłopcy</strong> lub specjalnie szkolone głosy męskie: <strong>tenory altowe</strong> bądź <strong>kontratenorzy</strong>.</li>
+              <li><strong>Instrumenty:</strong> wykorzystuje się <strong>wierne kopie</strong> lub instrumenty budowane na wzór renesansowych.</li>
+            </ul>
+          `,
+          synth: null
+        }
+      ];
+
+      /* =====================================================================
+         2. PYTANIA DO TRENINGU DO KARTKÓWKI (QUIZ)
+         ===================================================================== */
+      const QUIZ_QUESTIONS = [
+        {
+          id: "q-1",
+          type: "Wielokrotny wybór",
+          topic: "Chorał gregoriański",
+          question: "Które zdanie najlepiej opisuje chorał gregoriański według źródeł?",
+          options: [
+            "Jednogłosowy śpiew liturgiczny Kościoła łacińskiego, wykonywany a cappella, o swobodnym rytmie i oparty na 8 modusach",
+            "Wielogłosowy utwór świecki z akompaniamentem lutni, oparty na regularnym metrum marszowym",
+            "Śpiew w językach narodowych, oparty wyłącznie na współczesnej skali durowej i molowej"
+          ],
+          correctIndex: 0,
+          explanation: "Chorał gregoriański to tradycyjny śpiew liturgiczny Kościoła łacińskiego: po łacinie, jednogłosowy (monodia), bez akompaniamentu (a cappella), o swobodnym rytmie podążającym za słowem i oparty na 8 modusach."
+        },
+        {
+          id: "q-2",
+          type: "Prawda / Fałsz",
+          topic: "Chorał gregoriański",
+          question: "Repertuar chorału gregoriańskiego ukształtował się w VIII–IX wieku w państwie karolińskim (m.in. ze spotkania śpiewu rzymskiego i galijskiego), choć nazwa nawiązuje do papieża św. Grzegorza Wielkiego.",
+          options: ["Prawda", "Fałsz"],
+          correctIndex: 0,
+          explanation: "Prawda. Nazwa nawiązuje do papieża św. Grzegorza Wielkiego (590–604), ale sam repertuar ukształtował się później, w VIII–IX w. w państwie karolińskim (Pepin Krótki, Karol Wielki)."
+        },
+        {
+          id: "q-3",
+          type: "Wielokrotny wybór",
+          topic: "Notacja chorałowa",
+          question: "Co wprowadził w XI wieku Guido d'Arezzo, zmieniając zapis chorału gregoriańskiego?",
+          options: [
+            "Liniaturę pozwalającą zapisywać wysokość dźwięków (zapis na czterech liniach, kwadratowe nuty)",
+            "Tabulaturę lutniową dla akompaniamentu dworskiego",
+            "Zapis w systemie dur-moll z kreskami taktowym"
+          ],
+          correctIndex: 0,
+          explanation: "Od IX w. stosowano neumy nad tekstem (kierunek głosu bez dokładnej wysokości), a w XI w. Guido d'Arezzo wynalazł liniaturę — do dziś chorał zapisuje się na czterech liniach z użyciem kwadratowych nut."
+        },
+        {
+          id: "q-4",
+          type: "Prawda / Fałsz",
+          topic: "Chorał gregoriański",
+          question: "Chorał gregoriański wykonują wyłącznie mnisi — nie śpiewają go mniszki ani chóry świeckie.",
+          options: ["Prawda", "Fałsz"],
+          correctIndex: 1,
+          explanation: "Fałsz. Źródła wyraźnie podają, że chorał gregoriański wykonują zarówno mnisi i mniszki, jak również chóry świeckie."
+        },
+        {
+          id: "q-5",
+          type: "Wielokrotny wybór",
+          topic: "Renesans — ramy i ideały",
+          question: "Jakie lata orientacyjnie wyznaczają renesans (odrodzenie) w materiałach źródłowych?",
+          options: [
+            "Ok. 1450–1600",
+            "Ok. 590–604",
+            "Ok. 1750–1820"
+          ],
+          correctIndex: 0,
+          explanation: "Renesans (odrodzenie) przypada orientacyjnie na lata ok. 1450–1600 (w źródłach pojawia się też rok 1600 w kontekście narodzin opery dla baroku)."
+        },
+        {
+          id: "q-6",
+          type: "Wielokrotny wybór",
+          topic: "Formy renesansowe",
+          question: "Czym jest madrygał według podanych materiałów?",
+          options: [
+            "Świecką pieśnią polifoniczną",
+            "Średniowiecznym znakiem neumatycznym nad tekstem",
+            "Klasztornym zbiorem 150 psalmów w języku hebrajskim"
+          ],
+          correctIndex: 0,
+          explanation: "Wśród gatunków i form renesansowych wymieniono m.in. mszę, motet, chanson oraz madrygał określany jako świecka pieśń polifoniczna."
+        },
+        {
+          id: "q-7",
+          type: "Wielokrotny wybór",
+          topic: "Czterogłos i polifonia",
+          question: "Który zestaw nazw oddaje czterogłos renesansowy ze źródeł?",
+          options: [
+            "I. Cantus, II. Altus, III. Tenor, IV. Basus",
+            "I. Neuma, II. Modus, III. Fauxbourdon, IV. Motet",
+            "I. Lutnia, II. Organy, III. Tabulatura, IV. Chorał"
+          ],
+          correctIndex: 0,
+          explanation: "W renesansie wykształca się czterogłos: I. Cantus, II. Altus, III. Tenor, IV. Basus, a przeważa polifonia linearna z ruchem melodycznym głównie sekundowym."
+        },
+        {
+          id: "q-8",
+          type: "Prawda / Fałsz",
+          topic: "Kontrapunkt renesansowy",
+          question: "W regułach kontrapunktycznych renesansu naczelną zasadą jest unikanie dysonansów na mocnych częściach taktu.",
+          options: ["Prawda", "Fałsz"],
+          correctIndex: 0,
+          explanation: "Prawda. Źródła podają, że obowiązuje szereg reguł kontrapunktycznych dotyczących budowy melodii i zależności interwałowych, a naczelna zasada to unikanie dysonansów na mocnych częściach taktu."
+        },
+        {
+          id: "q-9",
+          type: "Wielokrotny wybór",
+          topic: "Giovanni Pierluigi da Palestrina",
+          question: "Co charakteryzuje „akordy palestrinowskie”?",
+          options: [
+            "Trójdźwięki zbudowane na diatonicznie opadającym basie, dające wrażenie powagi i majestatu",
+            "Solo lutniowe z elementami muzyki ilustracyjnej naśladującej burzę",
+            "Śpiew jednogłosowy z regularnym rytmem marszowym"
+          ],
+          correctIndex: 0,
+          explanation: "„Akordy palestrinowskie” to trójdźwięki zbudowane na diatonicznie opadającym basie, wywołujące wrażenie powagi i majestatu. Palestrina napisał ok. 100 mszy a cappella (m.in. Missa papae Marcelli)."
+        },
+        {
+          id: "q-10",
+          type: "Wielokrotny wybór",
+          topic: "Polska muzyka renesansowa",
+          question: "Kto ufundował na Wawelu w 1543 roku Kapelę Rorantystów na wzór Kapeli Sykstyńskiej i kto był jej pierwszym przełożonym?",
+          options: [
+            "Fundator: Zygmunt I Stary; pierwszy przełożony: Mikołaj z Poznania",
+            "Fundator: św. Grzegorz Wielki; pierwszy przełożony: Guido d'Arezzo",
+            "Fundator: Jan z Lublina; pierwszy przełożony: Nicolas Gombert"
+          ],
+          correctIndex: 0,
+          explanation: "W 1543 roku Zygmunt I Stary ufundował na Wawelu Kapelę Rorantystów na wzór Kapeli Sykstyńskiej, a jej pierwszym przełożonym był Mikołaj z Poznania."
+        },
+        {
+          id: "q-11",
+          type: "Wielokrotny wybór",
+          topic: "Polscy twórcy i zabytki",
+          question: "Które z poniższych nazwisk i dzieł znajduje się wśród polskich wątków renesansowych ze źródeł?",
+          options: [
+            "Mikołaj Gomółka, Wacław z Szamotuł, Marcin Leopolita, Mikołaj z Krakowa oraz Tabulatura Jana z Lublina",
+            "Josquin des Prez, Orlando di Lasso, Pepin Krótki oraz antyfonarz gregoriański",
+            "Guido d'Arezzo, Karol Wielki oraz trójdźwięki na opadającym basie"
+          ],
+          correctIndex: 0,
+          explanation: "Źródła wymieniają polskich twórców renesansu: Mikołaj Gomółka, Mikołaj z Krakowa, Wacław z Szamotuł, Marcin Leopolita, a także m.in. Tabulaturę Jana z Lublina (ponad 230 utworów, 2 rozprawy teoretyczne i ponad 250 przykładów dydaktycznych)."
+        },
+        {
+          id: "q-12",
+          type: "Wielokrotny wybór",
+          topic: "Współczesne wykonawstwo",
+          question: "Kto we współczesnym wykonawstwie muzyki religijnej renesansu śpiewa partie sopranu i altu?",
+          options: [
+            "Chłopcy lub specjalnie szkolone głosy męskie: tenory altowe lub kontratenorzy",
+            "Wyłącznie wielkie, ponadstuosobowe chóry symfoniczne",
+            "Tylko instrumenty dęte blaszane"
+          ],
+          correctIndex: 0,
+          explanation: "Zespoły a cappella są niewielkie (kilkunastoosobowe), a w muzyce religijnej partie sopranu i altu wykonują chłopcy lub specjalnie szkolone głosy męskie (tenory altowe, kontratenorzy)."
+        }
+      ];
+
+      /* =====================================================================
+         3. SZYBKA ŚCIĄGA POJĘĆ (WYŁĄCZNIE ZE ŹRÓDEŁ)
+         ===================================================================== */
+      const CHEATSHEET_ITEMS = [
+        {
+          term: "Chorał gregoriański",
+          cat: "Chorał • Średniowiecze",
+          def: "Tradycyjny śpiew liturgiczny Kościoła łacińskiego: po łacinie (teksty głównie z Biblii), jednogłosowy (monodia), a cappella, swobodny rytm za słowem, 8 modusów. Sobór Watykański II uznał go za „własny śpiew liturgii rzymskiej” na „pierwszym miejscu”."
+        },
+        {
+          term: "Św. Grzegorz Wielki (590–604) i VIII–IX w.",
+          cat: "Chorał • Pochodzenie",
+          def: "Nazwa nawiązuje do papieża św. Grzegorza Wielkiego, ale repertuar ukształtował się w VIII–IX w. w państwie karolińskim (Pepin Krótki, Karol Wielki) ze spotkania śpiewu rzymskiego i galijskiego."
+        },
+        {
+          term: "Neumy i Guido d'Arezzo (XI w.)",
+          cat: "Chorał • Notacja",
+          def: "Od IX w. neumy — znaki nad tekstem wskazujące kierunek głosu bez dokładnej wysokości dźwięków. W XI w. Guido d'Arezzo wynalazł liniaturę (zapis na 4 liniach, kwadratowe nuty)."
+        },
+        {
+          term: "Renesans (ok. 1450–1600)",
+          cat: "Renesans • Epoka",
+          def: "„Odrodzenie”: zainteresowanie antykiem, ideałem piękna, człowiekiem i harmonią ze światem. Mecenat książąt i arystokracji, muzyka dworska/użytkowa i ilustracyjna (echo, śpiew ptaków, odgłosy bitwy), języki narodowe i łacina."
+        },
+        {
+          term: "Cantus, Altus, Tenor, Basus",
+          cat: "Renesans • Czterogłos",
+          def: "Czterogłos (I. Cantus, II. Altus, III. Tenor, IV. Basus), wokalna melodyka (ruch głównie sekundowy), obsada a cappella oraz polifonia linearna (głosy równorzędne i samodzielne; unikanie dysonansów na mocnych częściach taktu)."
+        },
+        {
+          term: "Fauxbourdon, chromatyka i akordyka",
+          cat: "Renesans • Technika",
+          def: "W renesansie funkcjonują skale modalne, technika fauxbourdon, chromatyka prowadząca do systemu dur-moll oraz zwiększenie akordyki. Gatunki/formy: msza, motet, madrygał (świecka pieśń polifoniczna), chanson."
+        },
+        {
+          term: "Lutnia i Tabulatura Jana z Lublina",
+          cat: "Renesans • Instrumenty i źródła",
+          def: "Lutnia: instrument strunowy szarpany, pudło w kształcie gruszki, kilkanaście strun. Tabulatura Jana z Lublina: rękopis z ponad 230 utworami, dwiema rozprawami teoretycznymi i ponad 250 przykładami dydaktycznymi."
+        },
+        {
+          term: "Giovanni Pierluigi da Palestrina",
+          cat: "Mistrzowie • Rzym",
+          def: "Włoch (ur. 1525), działał w Rzymie (dyrygent chóru przy Kaplicy Sykstyńskiej i Bazylice Św. Piotra). Diatoniczny kontrapunkt, ok. 100 mszy a cappella (m.in. Missa papae Marcelli)."
+        },
+        {
+          term: "„Akordy palestrinowskie”",
+          cat: "Mistrzowie • Harmonia",
+          def: "Trójdźwięki zbudowane na diatonicznie opadającym basie, wywołujące wrażenie powagi i majestatu."
+        },
+        {
+          term: "Inni mistrzowie europejscy",
+          cat: "Mistrzowie • Europa",
+          def: "Wśród wybitnych twórców renesansu wymieniani są w źródłach m.in. Orlando di Lasso, Josquin des Prez oraz Nicolas Gombert."
+        },
+        {
+          term: "„Złoty wiek” i Kapela Rorantystów (1543)",
+          cat: "Polska • Renesans",
+          def: "Rozkwit w I poł. XVI w. (Zygmunt I Stary i Zygmunt II August). W 1543 Zygmunt I Stary ufundował na Wawelu Kapelę Rorantystów na wzór Kapeli Sykstyńskiej (pierwszy przełożony: Mikołaj z Poznania). Druki z motetami Wacława z Szamotuł w Norymberdze (Montanus & Neuber, 1554 i 1563)."
+        },
+        {
+          term: "Polscy twórcy w źródłach",
+          cat: "Polska • Twórcy",
+          def: "Mikołaj Gomółka, Mikołaj z Krakowa, Wacław z Szamotuł oraz Marcin Leopolita."
+        },
+        {
+          term: "Współczesne wykonawstwo",
+          cat: "Wykonawstwo",
+          def: "Dążenie do wiernego odtwarzania dawnych sposobów gry i śpiewu; zespoły a cappella niewielkie (kilkunastoosobowe); w muzyce religijnej sopran i alt śpiewają chłopcy lub tenory altowe / kontratenorzy; instrumenty to wierne kopie lub na wzór renesansowych."
+        }
+      ];
+
+      /* =====================================================================
+         4. SYNTEZATOR DYDAKTYCZNY WEB AUDIO API (BEZ ZEWNĘTRZNYCH PLIKÓW)
+         ===================================================================== */
+      const AudioSynth = (function () {
+        let ctx = null;
+        let activeTimers = [];
+        let activeNodes = [];
+        let currentMode = null;
+
+        function ensureContext() {
+          if (!ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) {
+              ctx = new AudioCtx();
+            }
+          }
+          if (ctx && ctx.state === "suspended") {
+            ctx.resume().catch(function () {});
+          }
+          return ctx;
+        }
+
+        function clearTimersAndNodes() {
+          activeTimers.forEach(function (id) {
+            clearTimeout(id);
+          });
+          activeTimers = [];
+
+          activeNodes.forEach(function (node) {
+            try {
+              if (typeof node.stop === "function") {
+                node.stop();
+              }
+              if (typeof node.disconnect === "function") {
+                node.disconnect();
+              }
+            } catch (e) {
+              // Ignoruj już zatrzymane węzły
+            }
+          });
+          activeNodes = [];
+        }
+
+        function stop(statusMessage) {
+          clearTimersAndNodes();
+          currentMode = null;
+          updateButtonsUI(null);
+          setStatus(statusMessage || "Zatrzymano odsłuch dydaktyczny.");
+        }
+
+        function setStatus(msg) {
+          const el = document.getElementById("audioStatusText");
+          if (el) el.textContent = msg;
+        }
+
+        function updateButtonsUI(mode) {
+          document.querySelectorAll(".synth-btn").forEach(function (btn) {
+            const isMatch = mode && btn.getAttribute("data-synth") === mode;
+            btn.classList.toggle("is-playing", isMatch);
+            const arrow = btn.querySelector("[aria-hidden='true']");
+            if (arrow) {
+              arrow.textContent = isMatch ? "■" : "▶";
+            }
+          });
+        }
+
+        // Pomocnicza funkcja generująca łagodny głos wokalno-organowy (syntezator)
+        function playVoiceNote(freq, startSec, durationSec, peakGain, waveform) {
+          const audioCtx = ensureContext();
+          if (!audioCtx) return;
+
+          const now = audioCtx.currentTime;
+          const t0 = now + startSec;
+          const t1 = t0 + durationSec;
+
+          const osc = audioCtx.createOscillator();
+          const filter = audioCtx.createBiquadFilter();
+          const gain = audioCtx.createGain();
+
+          osc.type = waveform || "triangle";
+          osc.frequency.setValueAtTime(freq, t0);
+
+          filter.type = "lowpass";
+          filter.frequency.setValueAtTime(Math.min(1800, freq * 4.2), t0);
+          filter.Q.setValueAtTime(1.2, t0);
+
+          const attack = Math.min(0.08, durationSec * 0.25);
+          const release = Math.min(0.14, durationSec * 0.35);
+
+          gain.gain.setValueAtTime(0.0001, t0);
+          gain.gain.linearRampToValueAtTime(peakGain, t0 + attack);
+          gain.gain.setValueAtTime(peakGain * 0.85, Math.max(t0 + attack, t1 - release));
+          gain.gain.exponentialRampToValueAtTime(0.0001, t1);
+
+          osc.connect(filter);
+          filter.connect(gain);
+          gain.connect(audioCtx.destination);
+
+          osc.start(t0);
+          osc.stop(t1 + 0.02);
+
+          activeNodes.push(osc, filter, gain);
+        }
+
+        function scheduleFinish(totalSeconds, finishMsg) {
+          const tid = setTimeout(function () {
+            clearTimersAndNodes();
+            currentMode = null;
+            updateButtonsUI(null);
+            setStatus(finishMsg);
+          }, totalSeconds * 1000 + 80);
+          activeTimers.push(tid);
+        }
+
+        // 1. Jednogłosowa linia modalna / ruch sekundowy (ilustracja monodii/modusu)
+        function playMonody() {
+          if (currentMode === "monody") {
+            stop();
+            return;
+          }
+          clearTimersAndNodes();
+          const audioCtx = ensureContext();
+          if (!audioCtx) {
+            setStatus("Przeglądarka nie obsługuje Web Audio API.");
+            return;
+          }
+          currentMode = "monody";
+          updateButtonsUI("monody");
+          setStatus("Synteza: linia jednogłosowa (ruch sekundowy wokół finalisu D).");
+
+          // D4 (293.66), E4 (329.63), F4 (349.23), G4 (392.00), F4, E4, D4
+          const notes = [
+            { f: 293.66, d: 0.55 },
+            { f: 329.63, d: 0.45 },
+            { f: 349.23, d: 0.50 },
+            { f: 392.00, d: 0.65 },
+            { f: 349.23, d: 0.45 },
+            { f: 329.63, d: 0.50 },
+            { f: 293.66, d: 0.90 }
+          ];
+
+          let cursor = 0.05;
+          notes.forEach(function (n) {
+            playVoiceNote(n.f, cursor, n.d, 0.14, "sine");
+            cursor += n.d + 0.04;
+          });
+
+          scheduleFinish(cursor, "Koniec przykładu monodii — jeden głos bez harmonii.");
+        }
+
+        // 2. Polifonia 4 głosów (wejścia kolejnych głosów: Basus, Tenor, Altus, Cantus)
+        function playPolyphony() {
+          if (currentMode === "polyphony") {
+            stop();
+            return;
+          }
+          clearTimersAndNodes();
+          const audioCtx = ensureContext();
+          if (!audioCtx) {
+            setStatus("Przeglądarka nie obsługuje Web Audio API.");
+            return;
+          }
+          currentMode = "polyphony";
+          updateButtonsUI("polyphony");
+          setStatus("Synteza: 4 niezależne głosy wchodzące kolejno (polifonia linearna).");
+
+          // Głos IV (Basus) wchodzi pierwszy, potem Tenor, Altus, Cantus
+          playVoiceNote(146.83, 0.05, 0.70, 0.09, "triangle"); // D3
+          playVoiceNote(164.81, 0.55, 0.70, 0.09, "triangle"); // E3
+          playVoiceNote(196.00, 1.05, 0.95, 0.09, "triangle"); // G3
+
+          playVoiceNote(220.00, 0.65, 0.65, 0.09, "triangle"); // A3 (Tenor)
+          playVoiceNote(246.94, 1.15, 0.65, 0.09, "triangle"); // B3
+          playVoiceNote(293.66, 1.65, 0.90, 0.09, "triangle"); // D4
+
+          playVoiceNote(293.66, 1.25, 0.65, 0.085, "sine");     // D4 (Altus)
+          playVoiceNote(329.63, 1.75, 0.65, 0.085, "sine");     // E4
+          playVoiceNote(392.00, 2.25, 0.95, 0.085, "sine");     // G4
+
+          playVoiceNote(440.00, 1.85, 0.65, 0.08, "sine");      // A4 (Cantus)
+          playVoiceNote(392.00, 2.35, 0.60, 0.08, "sine");      // G4
+          playVoiceNote(440.00, 2.85, 1.05, 0.085, "sine");     // A4
+
+          scheduleFinish(4.0, "Koniec przykładu polifonii — każdy głos prowadzi własną linię.");
+        }
+
+        // 3. Trójdźwięki na opadającym basie (ilustracja „akordów palestrinowskich”)
+        function playPalestrina() {
+          if (currentMode === "palestrina") {
+            stop();
+            return;
+          }
+          clearTimersAndNodes();
+          const audioCtx = ensureContext();
+          if (!audioCtx) {
+            setStatus("Przeglądarka nie obsługuje Web Audio API.");
+            return;
+          }
+          currentMode = "palestrina";
+          updateButtonsUI("palestrina");
+          setStatus("Synteza: trójdźwięki na opadającym basie (akordyka / powaga i majestat).");
+
+          // Trójdźwięki prowadzone na opadającym basie: G3 -> F3 -> E3 -> D3
+          const progressions = [
+            { start: 0.05, dur: 0.85, chord: [196.00, 246.94, 293.66] }, // G-B-D (bas G3)
+            { start: 0.95, dur: 0.85, chord: [174.61, 220.00, 261.63] }, // F-A-C (bas F3)
+            { start: 1.85, dur: 0.85, chord: [164.81, 196.00, 246.94] }, // E-G-B (bas E3)
+            { start: 2.75, dur: 1.25, chord: [146.83, 220.00, 293.66] }  // D-A-D (bas D3)
+          ];
+
+          progressions.forEach(function (step) {
+            step.chord.forEach(function (freq, idx) {
+              const weight = idx === 0 ? 0.10 : 0.075;
+              playVoiceNote(freq, step.start, step.dur, weight, "sine");
+            });
+          });
+
+          scheduleFinish(4.1, "Koniec przykładu współbrzmień trójdźwiękowych na opadającym basie.");
+        }
+
+        function playByKey(key) {
+          if (key === "monody") playMonody();
+          else if (key === "polyphony") playPolyphony();
+          else if (key === "palestrina") playPalestrina();
+        }
+
+        return {
+          playByKey: playByKey,
+          stop: stop
+        };
+      })();
+
+      /* =====================================================================
+         5. STAN APLIKACJI I PRZEŁĄCZANIE TRYBÓW
+         ===================================================================== */
+      const state = {
+        mode: "flashcards",
+        deck: "all",
+        cardIndex: 0,
+        flipped: false,
+        cardRatings: {}, // id -> 'known' | 'repeat'
+
+        quizPool: QUIZ_QUESTIONS.slice(),
+        quizIndex: 0,
+        quizScore: 0,
+        quizAnswered: false,
+        quizWrongIds: [],
+        quizRoundWrongIds: []
+      };
+
+      function switchMode(targetMode) {
+        state.mode = targetMode;
+        document.querySelectorAll(".nav-tab").forEach(function (tab) {
+          tab.classList.toggle("is-active", tab.getAttribute("data-mode") === targetMode);
+        });
+        document.querySelectorAll(".mode-section").forEach(function (sec) {
+          sec.classList.toggle("is-active", sec.id === "mode-" + targetMode);
+        });
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+
+      /* =====================================================================
+         6. LOGIKA TRYBU 1: FISZKI
+         ===================================================================== */
+      function getFilteredCards() {
+        if (state.deck === "all") return FLASHCARDS;
+        return FLASHCARDS.filter(function (c) {
+          return c.deck === state.deck;
+        });
+      }
+
+      function renderFlashcards() {
+        const cards = getFilteredCards();
+        if (state.cardIndex >= cards.length) {
+          state.cardIndex = 0;
+        }
+        const card = cards[state.cardIndex];
+        const totalInDeck = cards.length;
+        const knownInDeck = cards.filter(function (c) {
+          return state.cardRatings[c.id] === "known";
+        }).length;
+
+        document.getElementById("deckCounterText").textContent =
+          "Karta " + (state.cardIndex + 1) + " z " + totalInDeck;
+        document.getElementById("knownCounterText").textContent =
+          "Umiem: " + knownInDeck + " / " + totalInDeck;
+
+        const pct = totalInDeck > 0 ? Math.round((knownInDeck / totalInDeck) * 100) : 0;
+        document.getElementById("flashcardProgressBar").style.width = pct + "%";
+
+        document.getElementById("fcTopic").textContent = card.topic;
+        document.getElementById("fcQuestion").textContent = card.question;
+
+        const statusEl = document.getElementById("fcStatus");
+        const rating = state.cardRatings[card.id];
+        statusEl.className = "flashcard__status";
+        if (rating === "known") {
+          statusEl.textContent = "✓ Umiem";
+          statusEl.classList.add("is-known");
+        } else if (rating === "repeat") {
+          statusEl.textContent = "↺ Do powtórki";
+          statusEl.classList.add("is-repeat");
+        } else {
+          statusEl.textContent = "Do przejrzenia";
+        }
+
+        const answerBox = document.getElementById("fcAnswer");
+        const flipBtn = document.getElementById("btnFlipCard");
+        const flipLabel = document.getElementById("flipBtnLabel");
+
+        answerBox.classList.toggle("is-visible", state.flipped);
+        flipBtn.setAttribute("aria-expanded", state.flipped ? "true" : "false");
+        flipLabel.textContent = state.flipped ? "Ukryj odpowiedź" : "Pokaż odpowiedź";
+
+        document.getElementById("fcAnswerBody").innerHTML = card.answerHtml;
+
+        const inlineSynthWrap = document.getElementById("fcInlineSynth");
+        if (card.synth) {
+          inlineSynthWrap.innerHTML = `
+            <button type="button" class="synth-btn" data-synth="${card.synth}">
+              <span>${card.synthLabel}</span>
+              <span aria-hidden="true">▶</span>
+            </button>
+          `;
+        } else {
+          inlineSynthWrap.innerHTML = "";
+        }
+      }
+
+      function bindFlashcardEvents() {
+        document.querySelectorAll(".deck-pill").forEach(function (pill) {
+          pill.addEventListener("click", function () {
+            document.querySelectorAll(".deck-pill").forEach(function (p) {
+              p.classList.remove("is-active");
+            });
+            pill.classList.add("is-active");
+            state.deck = pill.getAttribute("data-deck");
+            state.cardIndex = 0;
+            state.flipped = false;
+            renderFlashcards();
+          });
+        });
+
+        document.getElementById("btnFlipCard").addEventListener("click", function () {
+          state.flipped = !state.flipped;
+          renderFlashcards();
+        });
+
+        document.getElementById("btnMarkKnown").addEventListener("click", function () {
+          const cards = getFilteredCards();
+          const card = cards[state.cardIndex];
+          state.cardRatings[card.id] = "known";
+          state.flipped = false;
+          if (state.cardIndex < cards.length - 1) {
+            state.cardIndex += 1;
+          }
+          renderFlashcards();
+        });
+
+        document.getElementById("btnMarkRepeat").addEventListener("click", function () {
+          const cards = getFilteredCards();
+          const card = cards[state.cardIndex];
+          state.cardRatings[card.id] = "repeat";
+          state.flipped = false;
+          if (state.cardIndex < cards.length - 1) {
+            state.cardIndex += 1;
+          }
+          renderFlashcards();
+        });
+
+        document.getElementById("btnPrevCard").addEventListener("click", function () {
+          const cards = getFilteredCards();
+          state.flipped = false;
+          state.cardIndex = (state.cardIndex - 1 + cards.length) % cards.length;
+          renderFlashcards();
+        });
+
+        document.getElementById("btnNextCard").addEventListener("click", function () {
+          const cards = getFilteredCards();
+          state.flipped = false;
+          state.cardIndex = (state.cardIndex + 1) % cards.length;
+          renderFlashcards();
+        });
+
+        document.getElementById("btnResetFlashcards").addEventListener("click", function () {
+          state.cardRatings = {};
+          state.cardIndex = 0;
+          state.flipped = false;
+          renderFlashcards();
+        });
+      }
+
+      /* =====================================================================
+         7. LOGIKA TRYBU 2: TRENING DO KARTKÓWKI (QUIZ)
+         ===================================================================== */
+      function renderQuizHud() {
+        const total = state.quizPool.length;
+        const currentNum = Math.min(state.quizIndex + 1, total);
+        document.getElementById("quizProgressLabel").textContent = currentNum + " / " + total;
+        document.getElementById("quizScoreLabel").textContent =
+          state.quizScore + " / " + total;
+        document.getElementById("quizWrongCountLabel").textContent =
+          String(state.quizWrongIds.length);
+      }
+
+      function renderQuizQuestion() {
+        renderQuizHud();
+        const activeContainer = document.getElementById("quizActiveContainer");
+        const summaryContainer = document.getElementById("quizSummaryContainer");
+
+        if (state.quizIndex >= state.quizPool.length) {
+          activeContainer.style.display = "none";
+          summaryContainer.style.display = "block";
+          renderQuizSummary();
+          return;
+        }
+
+        activeContainer.style.display = "block";
+        summaryContainer.style.display = "none";
+        state.quizAnswered = false;
+
+        const q = state.quizPool[state.quizIndex];
+        document.getElementById("quizTypeTag").textContent = q.type;
+        document.getElementById("quizTopicTag").textContent = q.topic;
+        document.getElementById("quizQuestionText").textContent = q.question;
+
+        const feedbackBox = document.getElementById("quizFeedbackBox");
+        feedbackBox.className = "quiz-feedback";
+        feedbackBox.innerHTML = "";
+
+        const nextBtn = document.getElementById("btnNextQuizQuestion");
+        nextBtn.disabled = true;
+        nextBtn.textContent =
+          state.quizIndex === state.quizPool.length - 1
+            ? "Zobacz wynik serii →"
+            : "Następne pytanie →";
+
+        const optionsList = document.getElementById("quizOptionsList");
+        optionsList.innerHTML = "";
+
+        q.options.forEach(function (optText, idx) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "quiz-option-btn";
+          btn.textContent = optText;
+          btn.addEventListener("click", function () {
+            handleQuizAnswer(idx);
+          });
+          optionsList.appendChild(btn);
+        });
+      }
+
+      function handleQuizAnswer(chosenIdx) {
+        if (state.quizAnswered) return;
+        state.quizAnswered = true;
+
+        const q = state.quizPool[state.quizIndex];
+        const optionBtns = document.querySelectorAll("#quizOptionsList .quiz-option-btn");
+        optionBtns.forEach(function (btn, idx) {
+          btn.disabled = true;
+          if (idx === q.correctIndex) {
+            btn.classList.add("is-correct");
+          } else if (idx === chosenIdx) {
+            btn.classList.add("is-wrong");
+          }
+        });
+
+        const isCorrect = chosenIdx === q.correctIndex;
+        const feedbackBox = document.getElementById("quizFeedbackBox");
+        feedbackBox.classList.add("is-visible");
+
+        if (isCorrect) {
+          state.quizScore += 1;
+          feedbackBox.classList.add("quiz-feedback--ok");
+          feedbackBox.innerHTML =
+            "<strong>✓ Poprawna odpowiedź!</strong><br />" + q.explanation;
+        } else {
+          if (!state.quizWrongIds.includes(q.id)) {
+            state.quizWrongIds.push(q.id);
+          }
+          if (!state.quizRoundWrongIds.includes(q.id)) {
+            state.quizRoundWrongIds.push(q.id);
+          }
+          feedbackBox.classList.add("quiz-feedback--bad");
+          feedbackBox.innerHTML =
+            "<strong>✕ Wymaga utrwalenia.</strong><br />" + q.explanation;
+        }
+
+        renderQuizHud();
+        document.getElementById("btnNextQuizQuestion").disabled = false;
+      }
+
+      function renderQuizSummary() {
+        const total = state.quizPool.length;
+        const pct = total > 0 ? Math.round((state.quizScore / total) * 100) : 0;
+        const wrongQuestions = QUIZ_QUESTIONS.filter(function (q) {
+          return state.quizRoundWrongIds.includes(q.id);
+        });
+
+        let comment = "Dobry start! Przejrzyj wyjaśnienia i powtórz trudniejsze pytania.";
+        if (pct >= 85) {
+          comment = "Świetny wynik! Materiał z chorału i renesansu jest bardzo dobrze opanowany.";
+        } else if (pct >= 60) {
+          comment = "Solidna baza — jeszcze jedna krótka powtórka błędnych pytań i będzie na piątkę.";
+        }
+
+        const summaryEl = document.getElementById("quizSummaryContainer");
+        summaryEl.innerHTML = `
+          <span class="quiz-type-tag">Podsumowanie serii</span>
+          <div class="quiz-summary__score">Wynik: ${state.quizScore} / ${total} (${pct}%)</div>
+          <p style="margin: 0 0 8px;">${comment}</p>
+          <div class="quiz-summary__actions">
+            ${
+              wrongQuestions.length > 0
+                ? `<button type="button" class="primary-btn" id="btnRetryWrongQuiz">
+                     ↺ Powtórz tylko błędne pytania (${wrongQuestions.length})
+                   </button>`
+                : ""
+            }
+            <button type="button" class="secondary-btn" id="btnRestartFullQuiz">
+              Rozpocznij pełny zestaw pytań od nowa (${QUIZ_QUESTIONS.length})
+            </button>
+          </div>
+        `;
+
+        const retryWrongBtn = document.getElementById("btnRetryWrongQuiz");
+        if (retryWrongBtn) {
+          retryWrongBtn.addEventListener("click", function () {
+            state.quizPool = wrongQuestions.slice();
+            state.quizIndex = 0;
+            state.quizScore = 0;
+            state.quizRoundWrongIds = [];
+            renderQuizQuestion();
+          });
+        }
+
+        document.getElementById("btnRestartFullQuiz").addEventListener("click", function () {
+          state.quizPool = QUIZ_QUESTIONS.slice();
+          state.quizIndex = 0;
+          state.quizScore = 0;
+          state.quizWrongIds = [];
+          state.quizRoundWrongIds = [];
+          renderQuizQuestion();
+        });
+      }
+
+      function bindQuizEvents() {
+        document.getElementById("btnNextQuizQuestion").addEventListener("click", function () {
+          if (!state.quizAnswered) return;
+          state.quizIndex += 1;
+          renderQuizQuestion();
+        });
+      }
+
+      /* =====================================================================
+         8. LOGIKA TRYBU 3: SZYBKA ŚCIĄGA (SKANER POJĘĆ)
+         ===================================================================== */
+      function renderCheatSheet(queryText) {
+        const normalized = (queryText || "").trim().toLowerCase();
+        const listEl = document.getElementById("cheatSheetList");
+
+        const matches = CHEATSHEET_ITEMS.filter(function (item) {
+          if (!normalized) return true;
+          return (
+            item.term.toLowerCase().includes(normalized) ||
+            item.cat.toLowerCase().includes(normalized) ||
+            item.def.toLowerCase().includes(normalized)
+          );
+        });
+
+        if (matches.length === 0) {
+          listEl.innerHTML =
+            '<div class="empty-notice">Brak haseł pasujących do zapytania. Spróbuj wpisać np. „neumy”, „Palestrina”, „lutnia” lub „Rorantystów”.</div>';
+          return;
+        }
+
+        listEl.innerHTML = matches
+          .map(function (item) {
+            return `
+              <article class="cheat-card">
+                <div class="cheat-card__head">
+                  <h3 class="cheat-card__term">${item.term}</h3>
+                  <span class="cheat-card__cat">${item.cat}</span>
+                </div>
+                <p class="cheat-card__def">${item.def}</p>
+              </article>
+            `;
+          })
+          .join("");
+      }
+
+      function bindCheatSheetEvents() {
+        const input = document.getElementById("cheatSearchInput");
+        input.addEventListener("input", function () {
+          renderCheatSheet(input.value);
+        });
+      }
+
+      /* =====================================================================
+         9. INICJALIZACJA GLOBALNA
+         ===================================================================== */
+      document.addEventListener("click", function (event) {
+        const synthBtn = event.target.closest("[data-synth]");
+        if (synthBtn) {
+          const key = synthBtn.getAttribute("data-synth");
+          AudioSynth.playByKey(key);
+        }
+      });
+
+      document.getElementById("btnStopAudio").addEventListener("click", function () {
+        AudioSynth.stop();
+      });
+
+      document.querySelectorAll(".nav-tab").forEach(function (tab) {
+        tab.addEventListener("click", function () {
+          const targetMode = tab.getAttribute("data-mode");
+          switchMode(targetMode);
+        });
+      });
+
+      bindFlashcardEvents();
+      bindQuizEvents();
+      bindCheatSheetEvents();
+
+      renderFlashcards();
+      renderQuizQuestion();
+      renderCheatSheet("");
+    })();
+  </script>
+</body>
+</html>
